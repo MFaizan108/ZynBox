@@ -232,9 +232,9 @@
     <!-- Dynamic Top Banner Ad Slot (web_top_banner) -->
     <div x-cloak x-show="topBanner" data-ad-wrapper="top" class="pt-20 pb-2 px-3 sm:px-4">
         <div class="max-w-5xl mx-auto">
-            <div class="relative rounded-2xl overflow-hidden glass-card pt-6 pb-2.5 px-2 sm:p-2.5 text-center">
+            <div class="relative rounded-2xl overflow-visible glass-card pt-6 pb-2.5 px-2 sm:p-2.5 text-center">
                 <span data-ad-label class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
-                <div x-show="topBanner && topBanner.script_code" x-ref="topBannerScript" class="w-full flex justify-center overflow-hidden"></div>
+                <div x-show="topBanner && topBanner.script_code" x-ref="topBannerScript" class="w-full flex justify-center overflow-visible"></div>
                 <template x-if="topBanner && !topBanner.script_code && topBanner.ad_url">
                     <a :href="topBanner.click_url || '#'"
                        target="_blank"
@@ -256,9 +256,9 @@
     <!-- Dynamic Bottom Banner Ad Slot (web_bottom_banner) -->
     <div x-cloak x-show="bottomBanner" data-ad-wrapper="bottom" class="py-6 px-3 sm:px-4">
         <div class="max-w-5xl mx-auto">
-            <div class="relative rounded-2xl overflow-hidden glass-card pt-6 pb-2.5 px-2 sm:p-2.5 text-center">
+            <div class="relative rounded-2xl overflow-visible glass-card pt-6 pb-2.5 px-2 sm:p-2.5 text-center">
                 <span data-ad-label class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
-                <div x-show="bottomBanner && bottomBanner.script_code" x-ref="bottomBannerScript" class="w-full flex justify-center overflow-hidden"></div>
+                <div x-show="bottomBanner && bottomBanner.script_code" x-ref="bottomBannerScript" class="w-full flex justify-center overflow-visible"></div>
                 <template x-if="bottomBanner && !bottomBanner.script_code && bottomBanner.ad_url">
                     <a :href="bottomBanner.click_url || '#'"
                        target="_blank"

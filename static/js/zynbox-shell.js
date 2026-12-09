@@ -108,9 +108,41 @@ window.ZynAPI = {
         return data;
     },
     _injectedOverlayScripts: new Set(),
-    _adResizeListenerBound: false,
     _adSlotQueue: [],
     _adQueueRunning: false,
+    _mobileBannerFallbackHtml: '',
+    _DEFAULT_MOBILE_BANNER_HTML:
+        "<script>\n" +
+        "  atOptions = {\n" +
+        "    'key' : 'daa1a250f7642349825a434c3f995813',\n" +
+        "    'format' : 'iframe',\n" +
+        "    'height' : 250,\n" +
+        "    'width' : 300,\n" +
+        "    'params' : {}\n" +
+        "  };\n" +
+        "</script>\n" +
+        '<script data-cfasync="false" src="https://bicea.org/22/daa1a250f7642349825a434c3f995813"></script>',
+
+    registerMobileBannerCandidate(adsList) {
+        if (!Array.isArray(adsList)) return;
+        const midOrCompact = adsList.find((ad) => {
+            if (!ad || !ad.script_code) return false;
+            const { bannerHtml } = this._splitAdScriptParts(ad.script_code);
+            if (!bannerHtml) return false;
+            const dims = this._parseAdDimensions(bannerHtml, ad.slot_key || '');
+            return dims.width <= 320 && dims.height >= 200;
+        });
+        if (midOrCompact) {
+            const { bannerHtml } = this._splitAdScriptParts(midOrCompact.script_code);
+            if (bannerHtml) {
+                this._mobileBannerFallbackHtml = bannerHtml;
+            }
+        }
+    },
+
+    getMobileBannerHtml() {
+        return this._mobileBannerFallbackHtml || this._DEFAULT_MOBILE_BANNER_HTML;
+    },
 
     isStandaloneOrMobile() {
         const isStandalone = Boolean(
@@ -219,62 +251,32 @@ window.ZynAPI = {
         if (!key || this._injectedOverlayScripts.has(key)) return;
         this._injectedOverlayScripts.add(key);
 
-        const range = document.createRange();
-        range.selectNode(document.body);
-        const fragment = range.createContextualFragment(key);
-        document.body.appendChild(fragment);
-    },
+        const parser = new DOMParser();
+        const parsed = parser.parseFromString(key, 'text/html');
+        const nodes = [
+            ...Array.from(parsed.head ? parsed.head.childNodes : []),
+            ...Array.from(parsed.body ? parsed.body.childNodes : []),
+        ];
 
-    _applyAdBannerScale(scalerEl, containerEl) {
-        if (!scalerEl) return;
-        const stageEl = scalerEl.querySelector('.zyn-ad-stage');
-        if (!stageEl) return;
-
-        const nativeW = parseInt(scalerEl.dataset.adWidth || '728', 10) || 728;
-        const nativeH = parseInt(scalerEl.dataset.adHeight || '90', 10) || 90;
-        const viewportW = window.innerWidth || 360;
-        const fallbackWidth = Math.max(280, viewportW - 32);
-        const rawParentW = containerEl ? containerEl.clientWidth : 0;
-        let availableWidth = rawParentW > 0 ? rawParentW : fallbackWidth;
-
-        if (viewportW < 768) {
-            availableWidth = Math.min(availableWidth, fallbackWidth);
+        for (const node of nodes) {
+            if (node.nodeType === Node.ELEMENT_NODE && node.tagName.toUpperCase() === 'SCRIPT') {
+                const s = document.createElement('script');
+                s.type = node.getAttribute('type') || 'text/javascript';
+                for (const attr of Array.from(node.attributes)) {
+                    if (attr.name !== 'type' && attr.name !== 'src') {
+                        s.setAttribute(attr.name, attr.value);
+                    }
+                }
+                const src = node.getAttribute('src');
+                if (src) {
+                    s.async = true;
+                    s.src = src;
+                } else {
+                    s.text = node.textContent || '';
+                }
+                document.body.appendChild(s);
+            }
         }
-        if (!Number.isFinite(availableWidth) || availableWidth <= 0) {
-            availableWidth = fallbackWidth;
-        }
-
-        const scale = nativeW > availableWidth ? Math.max(0.3, availableWidth / nativeW) : 1;
-        const scaledW = Math.max(1, Math.round(nativeW * scale));
-        const scaledH = Math.max(1, Math.round(nativeH * scale));
-
-        scalerEl.style.width = `${scaledW}px`;
-        scalerEl.style.height = `${scaledH}px`;
-        stageEl.style.width = `${nativeW}px`;
-        stageEl.style.height = `${nativeH}px`;
-        stageEl.style.maxWidth = 'none';
-        stageEl.style.transformOrigin = 'top left';
-        stageEl.style.transform = scale < 1 ? `scale(${scale.toFixed(4)})` : 'none';
-    },
-
-    rescaleAllAdBanners() {
-        document.querySelectorAll('.zyn-ad-scaler').forEach((scalerEl) => {
-            this._applyAdBannerScale(scalerEl, scalerEl.parentElement);
-        });
-    },
-
-    _ensureAdResizeListener() {
-        if (this._adResizeListenerBound) return;
-        this._adResizeListenerBound = true;
-        let resizeTimer = null;
-        window.addEventListener(
-            'resize',
-            () => {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(() => this.rescaleAllAdBanners(), 120);
-            },
-            { passive: true }
-        );
     },
 
     _enqueueAdSlot(taskFn) {
@@ -306,9 +308,9 @@ window.ZynAPI = {
 
     injectAdScript(containerEl, scriptHtml, slotKey = '') {
         if (!scriptHtml) return;
-        const { bannerHtml, overlayScripts } = this._splitAdScriptParts(scriptHtml);
+        const { bannerHtml: rawBannerHtml, overlayScripts } = this._splitAdScriptParts(scriptHtml);
 
-        // 1. Floating / overlay scripts (e.g., Adsterra Social Bar) execute once directly in document.body
+        // 1. Floating / overlay scripts (e.g., Adsterra Social Bar) execute once directly in document.body on mobile & desktop
         for (const overlayScript of overlayScripts) {
             this.injectOverlayScriptOnce(overlayScript);
         }
@@ -316,45 +318,57 @@ window.ZynAPI = {
         if (!containerEl) return;
 
         // 2. Banner / Interstitial atOptions & HTML slots execute directly in page DOM (real origin & referrer)
-        if (!bannerHtml) {
+        if (!rawBannerHtml) {
             containerEl.innerHTML = '';
             delete containerEl.dataset.zynAdSig;
             return;
         }
 
-        const sig = `${slotKey}::${bannerHtml}`;
-        if (containerEl.dataset.zynAdSig === sig && containerEl.querySelector('.zyn-ad-stage')) {
-            this.rescaleAllAdBanners();
-            return;
+        let effectiveBannerHtml = rawBannerHtml;
+        let { width, height } = this._parseAdDimensions(effectiveBannerHtml, slotKey);
+
+        // On mobile viewports (< 768px), swap wide 728x90 banners to the mobile-native 300x250 Adsterra unit
+        const isMobileViewport = (window.innerWidth || 0) < 768;
+        if (isMobileViewport && width > 360) {
+            effectiveBannerHtml = this.getMobileBannerHtml();
+            width = 300;
+            height = 250;
         }
 
-        const { width, height } = this._parseAdDimensions(bannerHtml, slotKey);
+        const sig = `${slotKey}::${isMobileViewport ? 'm' : 'd'}::${effectiveBannerHtml}`;
+        if (containerEl.dataset.zynAdSig === sig && containerEl.querySelector('.zyn-ad-stage')) {
+            return;
+        }
 
         const scaler = document.createElement('div');
         scaler.className = 'zyn-ad-scaler';
         scaler.dataset.adWidth = String(width);
         scaler.dataset.adHeight = String(height);
         scaler.style.position = 'relative';
+        scaler.style.width = '100%';
+        scaler.style.minHeight = `${height}px`;
         scaler.style.margin = '0 auto';
-        scaler.style.overflow = 'hidden';
+        scaler.style.display = 'flex';
+        scaler.style.justifyContent = 'center';
+        scaler.style.alignItems = 'center';
+        scaler.style.overflow = 'visible';
 
         const stage = document.createElement('div');
         stage.className = 'zyn-ad-stage';
+        stage.style.width = `${width}px`;
+        stage.style.minWidth = `${width}px`;
+        stage.style.minHeight = `${height}px`;
+        stage.style.margin = '0 auto';
         stage.style.display = 'flex';
         stage.style.justifyContent = 'center';
         stage.style.alignItems = 'center';
         stage.style.background = 'transparent';
-        stage.style.overflow = 'hidden';
+        stage.style.overflow = 'visible';
 
         scaler.appendChild(stage);
         containerEl.innerHTML = '';
         containerEl.appendChild(scaler);
         containerEl.dataset.zynAdSig = sig;
-        this._applyAdBannerScale(scaler, containerEl);
-        this._ensureAdResizeListener();
-        if (typeof requestAnimationFrame === 'function') {
-            requestAnimationFrame(() => this._applyAdBannerScale(scaler, containerEl));
-        }
 
         // Queue sequential execution so each slot sets window.atOptions right before its invoke.js loads
         this._enqueueAdSlot((done) => {
@@ -364,7 +378,7 @@ window.ZynAPI = {
             }
 
             const parser = new DOMParser();
-            const parsed = parser.parseFromString(bannerHtml, 'text/html');
+            const parsed = parser.parseFromString(effectiveBannerHtml, 'text/html');
             const parsedNodes = [
                 ...Array.from(parsed.head ? parsed.head.childNodes : []),
                 ...Array.from(parsed.body ? parsed.body.childNodes : []),
@@ -398,7 +412,6 @@ window.ZynAPI = {
             }
 
             if (externalScripts.length === 0) {
-                this._applyAdBannerScale(scaler, containerEl);
                 done();
                 return;
             }
@@ -406,7 +419,6 @@ window.ZynAPI = {
             let idx = 0;
             const loadNextExternal = () => {
                 if (idx >= externalScripts.length || !stage.isConnected) {
-                    this._applyAdBannerScale(scaler, containerEl);
                     done();
                     return;
                 }
@@ -429,7 +441,6 @@ window.ZynAPI = {
                     if (settled) return;
                     settled = true;
                     clearTimeout(safetyTimer);
-                    this._applyAdBannerScale(scaler, containerEl);
                     loadNextExternal();
                 };
                 s2.onerror = () => {
@@ -576,6 +587,7 @@ function zynShell() {
             try {
                 const data = await window.ZynAPI.getJSON('/api/ads/?placement=banner&platform=web');
                 const ads = data.ads || [];
+                window.ZynAPI.registerMobileBannerCandidate(ads);
                 this.topBanner = ads.find(a => a.slot_key === 'web_top_banner' || a.slot_key.includes('top')) || ads[0] || null;
                 this.bottomBanner = ads.find(a => a.slot_key === 'web_bottom_banner' || a.slot_key.includes('bottom')) || null;
 
