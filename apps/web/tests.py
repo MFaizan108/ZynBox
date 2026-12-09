@@ -295,9 +295,10 @@ class TechnicalSEOTests(TestCase):
         self.assertIn("window.location.href = url", js_body)
         self.assertIn("window.innerWidth < 740", js_body)
         self.assertIn("navigator.serviceWorker.register('/sw.js'", js_body)
-        self.assertIn("_handleBlockedAdSlot", js_body)
-        self.assertIn("_watchAdIframeFill", js_body)
-        self.assertIn("Get the ZynBox Android App", js_body)
+        # Ad banners must never auto-hide or collapse
+        self.assertNotIn("_handleBlockedAdSlot", js_body)
+        self.assertNotIn("_watchAdIframeFill", js_body)
+        self.assertNotIn("_isAdIframeFilled", js_body)
 
     def test_speed_test_seo_page_and_homepage_dual_switcher(self):
         # 1. Dedicated /speed-test/ SEO page
@@ -382,6 +383,26 @@ class TechnicalSEOTests(TestCase):
         self.assertIn("Android APK", home_html)
         self.assertIn('href="/whatsapp-status-saver/"', home_html)
         self.assertIn("WhatsApp Status Saver", home_html)
+        self.assertIn("Get App", home_html)
+
+        # Desktop top primary nav excludes DMCA (kept in mobile drawer & footer) to prevent 1366px overlap
+        primary_nav_match = re.search(
+            r'<nav aria-label="Primary Navigation"[^>]*>(.*?)</nav>',
+            home_html,
+            flags=re.DOTALL,
+        )
+        self.assertIsNotNone(primary_nav_match)
+        self.assertNotIn("DMCA", primary_nav_match.group(1))
+        self.assertIn("whitespace-nowrap", primary_nav_match.group(1))
+
+        # App Download pop-up modal opens after 1.2s with prominent close button & direct APK CTA
+        self.assertIn("setTimeout(() => { this.open = true; }, 1200)", home_html)
+        self.assertIn("window.location.pathname.startsWith('/download-app')", home_html)
+        self.assertIn('aria-label="Close app download popup"', home_html)
+        self.assertIn("Download ZynBox App (APK)", home_html)
+        self.assertIn("No-Watermark Video Downloader", home_html)
+        self.assertIn("WhatsApp &amp; Business Status Saver", home_html)
+        self.assertIn("Built-in Speed Test", home_html)
 
         # 2. Dedicated SEO-indexed /whatsapp-status-saver/ page
         wa_resp = self.client.get(reverse("whatsapp_status_saver"))
