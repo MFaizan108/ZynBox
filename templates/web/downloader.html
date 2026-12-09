@@ -38,8 +38,8 @@
                 <span class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider transition whitespace-nowrap"
                       :class="activeTool === 'downloader'
                           ? 'bg-white text-fuchsia-700 shadow-md'
-                          : 'bg-fuchsia-500/35 border border-fuchsia-300/60 text-white'"
-                      x-text="activeTool === 'downloader' ? 'ACTIVE' : 'LAUNCH \u2192'">
+                          : 'bg-fuchsia-500/45 border border-fuchsia-200/80 text-white shadow-sm'"
+                      x-text="activeTool === 'downloader' ? 'ACTIVE' : 'OPEN \u2192'">
                 </span>
             </button>
 
@@ -61,8 +61,8 @@
                 <span class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider transition whitespace-nowrap"
                       :class="activeTool === 'speedtest'
                           ? 'bg-white text-teal-800 shadow-md'
-                          : 'bg-cyan-500/35 border border-cyan-300/60 text-white'"
-                      x-text="activeTool === 'speedtest' ? 'ACTIVE' : 'LAUNCH \u2192'">
+                          : 'bg-cyan-500/45 border border-cyan-200/80 text-white shadow-sm'"
+                      x-text="activeTool === 'speedtest' ? 'ACTIVE' : 'OPEN \u2192'">
                 </span>
             </button>
         </div>
@@ -362,9 +362,9 @@
     </section>
 
     <!-- Dynamic Mid-Page Banner Ad Slot (downloader_mid_banner) -->
-    <section x-cloak x-show="midBanner" class="max-w-5xl mx-auto">
+    <section x-cloak x-show="midBanner" data-ad-wrapper="mid" class="max-w-5xl mx-auto">
         <div class="relative rounded-2xl overflow-hidden glass-card p-3 text-center">
-            <span class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
+            <span data-ad-label class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
             <div x-show="midBanner && midBanner.script_code" x-ref="midBannerScript" class="w-full flex justify-center overflow-hidden"></div>
             <template x-if="midBanner && !midBanner.script_code && midBanner.ad_url">
                 <a :href="midBanner.click_url || '#'" target="_blank" rel="noopener noreferrer"
@@ -585,8 +585,8 @@
                 </div>
 
                 <!-- Active Interstitial / Banner Ad Slot -->
-                <div class="rounded-2xl bg-[#0b0b0f] border border-white/10 p-4 text-center min-h-[160px] flex flex-col items-center justify-center relative">
-                    <span class="absolute top-2 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Sponsored</span>
+                <div data-ad-wrapper="gate" class="rounded-2xl bg-[#0b0b0f] border border-white/10 p-4 text-center min-h-[160px] flex flex-col items-center justify-center relative">
+                    <span data-ad-label class="absolute top-2 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Sponsored</span>
 
                     <div x-show="gateAd && gateAd.script_code" x-ref="downloadGateScript" class="w-full flex justify-center"></div>
 

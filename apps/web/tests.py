@@ -291,6 +291,9 @@ class TechnicalSEOTests(TestCase):
         self.assertIn("window.location.href = url", js_body)
         self.assertIn("window.innerWidth < 740", js_body)
         self.assertIn("navigator.serviceWorker.register('/sw.js'", js_body)
+        self.assertIn("_handleBlockedAdSlot", js_body)
+        self.assertIn("_watchAdIframeFill", js_body)
+        self.assertIn("Get the ZynBox Android App", js_body)
 
     def test_speed_test_seo_page_and_homepage_dual_switcher(self):
         # 1. Dedicated /speed-test/ SEO page
@@ -324,7 +327,10 @@ class TechnicalSEOTests(TestCase):
         self.assertIn("tool-card-downloader-active", home_html)
         self.assertIn("tool-card-speedtest-active", home_html)
         self.assertIn("ACTIVE", home_html)
-        self.assertIn("LAUNCH", home_html)
+        self.assertIn("OPEN", home_html)
+        self.assertIn('data-ad-wrapper="top"', home_html)
+        self.assertIn('data-ad-wrapper="mid"', home_html)
+        self.assertIn('data-ad-wrapper="bottom"', home_html)
         self.assertIn('href="/speed-test/"', home_html)
         self.assertIn("/static/js/speedtest.js", home_html)
         self.assertIn("zynSpeedTest()", home_html)

@@ -46,9 +46,9 @@
     </section>
 
     <!-- Dynamic Mid-Page Banner Ad Slot (downloader_mid_banner) -->
-    <section x-cloak x-show="midBanner" class="max-w-5xl mx-auto">
+    <section x-cloak x-show="midBanner" data-ad-wrapper="mid" class="max-w-5xl mx-auto">
         <div class="relative rounded-2xl overflow-hidden glass-card p-3 text-center">
-            <span class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
+            <span data-ad-label class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
             <div x-show="midBanner && midBanner.script_code" x-ref="midBannerScript" class="w-full flex justify-center overflow-hidden"></div>
             <template x-if="midBanner && !midBanner.script_code && midBanner.ad_url">
                 <a :href="midBanner.click_url || '#'" target="_blank" rel="noopener noreferrer"

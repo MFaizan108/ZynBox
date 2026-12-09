@@ -270,6 +270,97 @@ window.ZynAPI = {
         );
     },
 
+    _isAdIframeFilled(iframe) {
+        try {
+            const doc = iframe && iframe.contentWindow && iframe.contentWindow.document;
+            if (!doc || !doc.body) return false;
+            const nonScriptNodes = Array.from(doc.body.querySelectorAll('*')).filter((el) => {
+                const tag = el.tagName ? el.tagName.toUpperCase() : '';
+                return tag !== 'SCRIPT' && tag !== 'STYLE' && tag !== 'NOSCRIPT' && tag !== 'META' && tag !== 'LINK';
+            });
+            for (const el of nonScriptNodes) {
+                const tag = el.tagName.toUpperCase();
+                if (tag === 'IFRAME' || tag === 'IMG' || tag === 'OBJECT' || tag === 'EMBED' || tag === 'CANVAS' || tag === 'VIDEO') {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.height > 12 || rect.width > 12 || el.offsetHeight > 12) {
+                        return true;
+                    }
+                }
+                const rect = el.getBoundingClientRect();
+                if (rect.height > 20 && rect.width > 40) {
+                    return true;
+                }
+            }
+            return false;
+        } catch {
+            // Cross-origin access error indicates a third-party creative navigated/loaded
+            return true;
+        }
+    },
+
+    _handleBlockedAdSlot(containerEl, slotKey) {
+        if (!containerEl) return;
+        const wrapper = containerEl.closest('[data-ad-wrapper]');
+        const wrapperKind = wrapper ? wrapper.getAttribute('data-ad-wrapper') : '';
+        const sponsoredBadge = wrapper ? wrapper.querySelector('[data-ad-label]') : null;
+        if (sponsoredBadge) {
+            sponsoredBadge.style.display = 'none';
+        }
+
+        const key = String(slotKey || wrapperKind || '').toLowerCase();
+        // Top header slot collapses cleanly when adblocked so above-the-fold stays crisp
+        if (wrapper && (wrapperKind === 'top' || key.includes('top'))) {
+            containerEl.innerHTML = '';
+            wrapper.style.display = 'none';
+            const mainEl = document.querySelector('main');
+            if (mainEl) {
+                mainEl.classList.remove('pt-2');
+                mainEl.classList.add('pt-20');
+            }
+            return;
+        }
+
+        // Mid, bottom, and interstitial slots display a sleek compact ZynBox Android App house promo
+        containerEl.innerHTML =
+            '<div class="w-full max-w-2xl mx-auto px-4 py-3 rounded-xl bg-gradient-to-r from-fuchsia-600/20 via-violet-600/20 to-cyan-500/20 border border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">' +
+            '  <div class="flex items-center gap-3 min-w-0">' +
+            '    <span class="w-9 h-9 rounded-xl zyn-gradient text-white font-black text-sm flex items-center justify-center shrink-0 shadow">Z</span>' +
+            '    <div class="min-w-0">' +
+            '      <p class="text-xs sm:text-sm font-extrabold text-white truncate">Get the ZynBox Android App</p>' +
+            '      <p class="text-[11px] text-zinc-300 truncate">1-Tap HD Video Downloads, WhatsApp Status Saver &amp; Speed Test.</p>' +
+            '    </div>' +
+            '  </div>' +
+            '  <a href="/speed-test/" class="shrink-0 px-3.5 py-1.5 rounded-lg zyn-gradient text-white text-xs font-bold shadow hover:opacity-95 transition">Explore ZynBox &rarr;</a>' +
+            '</div>';
+    },
+
+    _watchAdIframeFill(iframe, containerEl, slotKey, sig) {
+        let settled = false;
+        const evaluate = () => {
+            if (settled) return;
+            if (!containerEl.isConnected || containerEl.dataset.zynAdSig !== sig) return;
+            if (this._isAdIframeFilled(iframe)) {
+                settled = true;
+                return;
+            }
+            settled = true;
+            this._handleBlockedAdSlot(containerEl, slotKey);
+        };
+
+        try {
+            const doc = iframe.contentWindow && iframe.contentWindow.document;
+            if (doc) {
+                doc.querySelectorAll('script[src]').forEach((scriptEl) => {
+                    scriptEl.addEventListener('error', () => {
+                        setTimeout(evaluate, 1200);
+                    }, { once: true });
+                });
+            }
+        } catch {}
+
+        setTimeout(evaluate, 3000);
+    },
+
     injectAdScript(containerEl, scriptHtml, slotKey = '') {
         if (!scriptHtml) return;
         const { bannerHtml, overlayScripts } = this._splitAdScriptParts(scriptHtml);
@@ -333,6 +424,7 @@ window.ZynAPI = {
         doc.write(html);
         doc.close();
         containerEl.dataset.zynAdSig = sig;
+        this._watchAdIframeFill(iframe, containerEl, slotKey, sig);
     },
 };
 
