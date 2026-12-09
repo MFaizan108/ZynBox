@@ -32,3 +32,43 @@ body {
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.09);
 }
+
+.zyn-cyan-emerald-gradient {
+  background: linear-gradient(135deg, #06b6d4 0%, #10b981 100%);
+}
+
+.tool-card-downloader {
+  background: linear-gradient(135deg, rgba(217, 70, 239, 0.22) 0%, rgba(139, 92, 246, 0.22) 100%);
+  border: 2px solid rgba(232, 121, 249, 0.55);
+  box-shadow: 0 8px 24px -10px rgba(217, 70, 239, 0.35);
+}
+
+.tool-card-downloader:hover {
+  background: linear-gradient(135deg, rgba(217, 70, 239, 0.32) 0%, rgba(139, 92, 246, 0.32) 100%);
+  border-color: #f0abfc;
+  transform: translateY(-2px);
+}
+
+.tool-card-downloader-active {
+  background: linear-gradient(135deg, rgba(217, 70, 239, 0.42) 0%, rgba(124, 58, 237, 0.42) 100%);
+  border: 2px solid #f0abfc;
+  box-shadow: 0 14px 36px -8px rgba(236, 72, 153, 0.55), 0 0 0 3px rgba(236, 72, 153, 0.22);
+}
+
+.tool-card-speedtest {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.22) 0%, rgba(16, 185, 129, 0.22) 100%);
+  border: 2px solid rgba(34, 211, 238, 0.55);
+  box-shadow: 0 8px 24px -10px rgba(6, 182, 212, 0.35);
+}
+
+.tool-card-speedtest:hover {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.32) 0%, rgba(16, 185, 129, 0.32) 100%);
+  border-color: #67e8f9;
+  transform: translateY(-2px);
+}
+
+.tool-card-speedtest-active {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.42) 0%, rgba(16, 185, 129, 0.40) 100%);
+  border: 2px solid #67e8f9;
+  box-shadow: 0 14px 36px -8px rgba(6, 182, 212, 0.55), 0 0 0 3px rgba(34, 211, 238, 0.22);
+}

@@ -17,45 +17,52 @@
      x-init="init()">
 
     {% if not active_platform %}
-    <!-- Homepage Dual-Tool Quick Switcher (Video Downloader <-> Internet Speed Test) -->
-    <section aria-label="Choose ZynBox Tool" class="max-w-3xl mx-auto">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+    <!-- Homepage Dual-Tool Quick Switcher (High-Contrast Vivid Cards: Video Downloader <-> Internet Speed Test) -->
+    <section aria-label="Choose ZynBox Tool" class="max-w-4xl mx-auto">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <button type="button"
                     @click="activeTool = 'downloader'"
-                    class="rounded-2xl p-4 text-left border transition flex items-center gap-3.5"
-                    :class="activeTool === 'downloader'
-                        ? 'glass-card border-pink-500/70 ring-2 ring-pink-500/25 shadow-xl shadow-pink-500/15'
-                        : 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]'">
-                <span class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center transition"
-                      :class="activeTool === 'downloader' ? 'zyn-gradient text-white shadow-lg shadow-pink-500/30' : 'bg-white/10 text-zinc-300'">
-                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
-                    </svg>
-                </span>
-                <span class="min-w-0">
-                    <span class="block text-sm sm:text-base font-extrabold text-white">Video &amp; Audio Downloader</span>
-                    <span class="block text-xs text-zinc-400 truncate mt-0.5">TikTok, Reels, YouTube, FB, X &amp; MP3</span>
+                    class="rounded-2xl p-5 sm:p-6 text-left transition-all duration-200 flex items-center justify-between gap-4 cursor-pointer"
+                    :class="activeTool === 'downloader' ? 'tool-card-downloader-active' : 'tool-card-downloader'">
+                <div class="flex items-center gap-4 min-w-0">
+                    <span class="w-12 h-12 rounded-2xl shrink-0 zyn-gradient text-white flex items-center justify-center shadow-lg shadow-pink-500/40">
+                        <svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+                        </svg>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-[17px] sm:text-[18px] font-black text-white leading-snug tracking-tight">Video &amp; Audio Downloader</span>
+                        <span class="block text-xs sm:text-sm text-fuchsia-100/90 font-medium mt-0.5 truncate">TikTok, Reels, YouTube, FB, X &amp; MP3</span>
+                    </span>
+                </div>
+                <span class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider transition whitespace-nowrap"
+                      :class="activeTool === 'downloader'
+                          ? 'bg-white text-fuchsia-700 shadow-md'
+                          : 'bg-fuchsia-500/35 border border-fuchsia-300/60 text-white'"
+                      x-text="activeTool === 'downloader' ? 'ACTIVE' : 'LAUNCH \u2192'">
                 </span>
             </button>
 
             <button type="button"
                     @click="activeTool = 'speedtest'"
-                    class="rounded-2xl p-4 text-left border transition flex items-center gap-3.5"
-                    :class="activeTool === 'speedtest'
-                        ? 'glass-card border-cyan-400/70 ring-2 ring-cyan-400/25 shadow-xl shadow-cyan-500/15'
-                        : 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]'">
-                <span class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center transition"
-                      :class="activeTool === 'speedtest' ? 'bg-gradient-to-br from-cyan-500 to-violet-600 text-white shadow-lg shadow-cyan-500/30' : 'bg-white/10 text-cyan-300'">
-                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                    </svg>
-                </span>
-                <span class="min-w-0 flex-1">
-                    <span class="flex items-center gap-2">
-                        <span class="text-sm sm:text-base font-extrabold text-white">Internet Speed Test</span>
-                        <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-extrabold uppercase">Live</span>
+                    class="rounded-2xl p-5 sm:p-6 text-left transition-all duration-200 flex items-center justify-between gap-4 cursor-pointer"
+                    :class="activeTool === 'speedtest' ? 'tool-card-speedtest-active' : 'tool-card-speedtest'">
+                <div class="flex items-center gap-4 min-w-0">
+                    <span class="w-12 h-12 rounded-2xl shrink-0 zyn-cyan-emerald-gradient text-white flex items-center justify-center shadow-lg shadow-cyan-500/40">
+                        <svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
                     </span>
-                    <span class="block text-xs text-zinc-400 truncate mt-0.5">Ookla-style Ping, Jitter, Down &amp; Up Mbps</span>
+                    <span class="min-w-0">
+                        <span class="block text-[17px] sm:text-[18px] font-black text-white leading-snug tracking-tight">Internet Speed Test</span>
+                        <span class="block text-xs sm:text-sm text-cyan-100/90 font-medium mt-0.5 truncate">Ping, Jitter, Download &amp; Upload Mbps</span>
+                    </span>
+                </div>
+                <span class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider transition whitespace-nowrap"
+                      :class="activeTool === 'speedtest'
+                          ? 'bg-white text-teal-800 shadow-md'
+                          : 'bg-cyan-500/35 border border-cyan-300/60 text-white'"
+                      x-text="activeTool === 'speedtest' ? 'ACTIVE' : 'LAUNCH \u2192'">
                 </span>
             </button>
         </div>

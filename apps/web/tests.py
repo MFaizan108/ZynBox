@@ -321,17 +321,22 @@ class TechnicalSEOTests(TestCase):
         self.assertEqual(len(re.findall(r"<h1\b", home_html)), 1)
         self.assertIn("activeTool = 'downloader'", home_html)
         self.assertIn("activeTool = 'speedtest'", home_html)
+        self.assertIn("tool-card-downloader-active", home_html)
+        self.assertIn("tool-card-speedtest-active", home_html)
+        self.assertIn("ACTIVE", home_html)
+        self.assertIn("LAUNCH", home_html)
         self.assertIn('href="/speed-test/"', home_html)
         self.assertIn("/static/js/speedtest.js", home_html)
         self.assertIn("zynSpeedTest()", home_html)
 
-        # 3. speedtest.js asset targets Cloudflare global edge (zero VPS load)
+        # 3. speedtest.js asset targets Cloudflare global edge (zero VPS load) and handles colo objects cleanly
         st_resp = self.client.get("/static/js/speedtest.js")
         self.assertEqual(st_resp.status_code, 200)
         st_body = (b"".join(st_resp.streaming_content) if st_resp.streaming else st_resp.content).decode("utf-8")
         self.assertIn("https://speed.cloudflare.com/__down", st_body)
         self.assertIn("https://speed.cloudflare.com/__up", st_body)
         self.assertIn("https://speed.cloudflare.com/meta", st_body)
+        self.assertIn("rawColo.iata || rawColo.code", st_body)
 
     def test_pwa_service_worker_bypasses_api_auth_admin_media_and_downloads(self):
         resp = self.client.get("/sw.js")

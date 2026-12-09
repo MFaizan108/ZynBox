@@ -172,13 +172,33 @@
                     const res = await fetch(CF_META, { cache: 'no-store' });
                     if (res.ok) {
                         const data = await res.json();
-                        this.clientIp = data.clientIp || 'Detected';
-                        this.clientIsp = data.asOrganization || 'Your ISP';
-                        const city = data.city || '';
-                        const country = data.country || '';
-                        const colo = data.colo ? ` (${data.colo})` : '';
+                        this.clientIp = typeof data.clientIp === 'string' && data.clientIp.trim()
+                            ? data.clientIp.trim()
+                            : 'Detected';
+                        this.clientIsp = typeof data.asOrganization === 'string' && data.asOrganization.trim()
+                            ? data.asOrganization.trim()
+                            : 'Your ISP';
+
+                        const rawColo = data.colo;
+                        let coloCode = '';
+                        if (typeof rawColo === 'string') {
+                            coloCode = rawColo.trim();
+                        } else if (rawColo && typeof rawColo === 'object') {
+                            coloCode = String(rawColo.iata || rawColo.code || rawColo.city || rawColo.name || '').trim();
+                        }
+
+                        const city = typeof data.city === 'string' ? data.city.trim() : '';
+                        const country = typeof data.country === 'string' ? data.country.trim() : '';
                         const loc = [city, country].filter(Boolean).join(', ');
-                        this.serverLocation = loc ? `Cloudflare ${loc}${colo}` : `Cloudflare Edge${colo}`;
+                        if (loc && coloCode) {
+                            this.serverLocation = `Cloudflare ${loc} (${coloCode})`;
+                        } else if (coloCode) {
+                            this.serverLocation = `Cloudflare (${coloCode})`;
+                        } else if (loc) {
+                            this.serverLocation = `Cloudflare Edge • ${loc}`;
+                        } else {
+                            this.serverLocation = 'Cloudflare Global Edge';
+                        }
                         this.metaLoaded = true;
                         return;
                     }
