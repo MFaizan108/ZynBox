@@ -469,13 +469,31 @@
         </div>
     </div>
 
-    <!-- App Download Pop-Up Modal (Opens automatically 1.2s after load except on /download-app/) -->
-    <div x-data="{ open: false, init() { if (!window.location.pathname.startsWith('/download-app')) { setTimeout(() => { this.open = true; }, 1200); } } }"
+    <!-- App Download Pop-Up Modal (Mobile devices only, once per browser session, skipped on /download-app/) -->
+    <div x-data="{
+            open: false,
+            dismiss() {
+                this.open = false;
+                try { sessionStorage.setItem('zynbox_app_popup_dismissed', '1'); } catch {}
+            },
+            init() {
+                const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+                const isMobile = window.innerWidth < 768 || isMobileUA;
+                if (!isMobile || window.location.pathname.startsWith('/download-app')) return;
+                try {
+                    if (sessionStorage.getItem('zynbox_app_popup_dismissed')) return;
+                } catch {}
+                setTimeout(() => {
+                    this.open = true;
+                    try { sessionStorage.setItem('zynbox_app_popup_dismissed', '1'); } catch {}
+                }, 1200);
+            }
+         }"
          x-cloak
          x-show="open"
          x-transition.opacity.duration.200ms
-         @keydown.escape.window="open = false"
-         @click.self="open = false"
+         @keydown.escape.window="dismiss()"
+         @click.self="dismiss()"
          role="dialog"
          aria-modal="true"
          aria-labelledby="zynbox-app-modal-title"
@@ -483,7 +501,7 @@
         <div class="relative w-full max-w-md rounded-3xl bg-[#13131b] border border-emerald-400/40 shadow-2xl shadow-emerald-950/50 overflow-hidden">
             <!-- Top-right easy-to-tap Close (✕) Button -->
             <button type="button"
-                    @click="open = false"
+                    @click="dismiss()"
                     aria-label="Close app download popup"
                     class="absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-zinc-100 hover:text-white flex items-center justify-center text-lg font-bold transition cursor-pointer">
                 &#10005;
@@ -521,7 +539,7 @@
 
                 <div class="space-y-2.5 pt-1">
                     <a href="{% url 'download_app' %}"
-                       @click="open = false"
+                       @click="dismiss()"
                        class="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl zyn-app-cta text-white font-extrabold text-sm sm:text-base shadow-xl shadow-emerald-500/30 transition">
                         <svg class="w-5 h-5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
@@ -529,7 +547,7 @@
                         <span>Download ZynBox App (APK)</span>
                     </a>
                     <button type="button"
-                            @click="open = false"
+                            @click="dismiss()"
                             class="w-full py-2 text-xs font-semibold text-zinc-400 hover:text-white transition cursor-pointer">
                         Maybe later, continue in browser
                     </button>

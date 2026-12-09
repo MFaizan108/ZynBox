@@ -228,18 +228,22 @@ window.ZynAPI = {
         const iframe = scalerEl.querySelector('iframe');
         if (!iframe) return;
 
-        const nativeW = parseInt(scalerEl.dataset.adWidth || '728', 10);
-        const nativeH = parseInt(scalerEl.dataset.adHeight || '90', 10);
-        const parentW = containerEl && containerEl.clientWidth > 0
-            ? containerEl.clientWidth
-            : Math.max(240, window.innerWidth - 48);
-        const maxAvailable = window.innerWidth < 740
-            ? Math.min(parentW, Math.max(240, window.innerWidth - 48))
-            : parentW;
+        const nativeW = parseInt(scalerEl.dataset.adWidth || '728', 10) || 728;
+        const nativeH = parseInt(scalerEl.dataset.adHeight || '90', 10) || 90;
+        const fallbackWidth = Math.max(280, (window.innerWidth || 360) - 32);
+        const rawParentW = containerEl ? containerEl.clientWidth : 0;
+        let availableWidth = rawParentW > 0 ? rawParentW : fallbackWidth;
 
-        const scale = nativeW > maxAvailable ? Math.max(0.3, maxAvailable / nativeW) : 1;
-        const scaledW = Math.round(nativeW * scale);
-        const scaledH = Math.round(nativeH * scale);
+        if ((window.innerWidth || 360) < 740) {
+            availableWidth = Math.min(availableWidth, fallbackWidth);
+        }
+        if (!Number.isFinite(availableWidth) || availableWidth <= 0) {
+            availableWidth = fallbackWidth;
+        }
+
+        const scale = nativeW > availableWidth ? Math.max(0.3, availableWidth / nativeW) : 1;
+        const scaledW = Math.max(1, Math.round(nativeW * scale));
+        const scaledH = Math.max(1, Math.round(nativeH * scale));
 
         scalerEl.style.width = `${scaledW}px`;
         scalerEl.style.height = `${scaledH}px`;
@@ -295,12 +299,10 @@ window.ZynAPI = {
         }
 
         const { width, height } = this._parseAdDimensions(bannerHtml, slotKey);
-        const html =
+        const baseHtml =
             '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-            '<style>html,body{margin:0;padding:0;background:transparent;display:flex;justify-content:center;align-items:center;overflow:hidden;width:100%;height:100%;}</style>' +
-            '</head><body>' +
-            bannerHtml +
-            '</body></html>';
+            '<style>html,body{margin:0;padding:0;background:transparent;display:flex;justify-content:center;align-items:center;overflow:hidden;}</style>' +
+            '</head><body></body></html>';
 
         const scaler = document.createElement('div');
         scaler.className = 'zyn-ad-scaler';
@@ -327,11 +329,59 @@ window.ZynAPI = {
         containerEl.appendChild(scaler);
         this._applyAdBannerScale(scaler, containerEl);
         this._ensureAdResizeListener();
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => this._applyAdBannerScale(scaler, containerEl));
+        }
 
         const doc = iframe.contentWindow.document;
         doc.open();
-        doc.write(html);
+        doc.write(baseHtml);
         doc.close();
+
+        // Parse bannerHtml and programmatically execute inline atOptions scripts before external invoke.js scripts
+        const parser = new DOMParser();
+        const parsed = parser.parseFromString(bannerHtml, 'text/html');
+        const parsedNodes = [
+            ...Array.from(parsed.head ? parsed.head.childNodes : []),
+            ...Array.from(parsed.body ? parsed.body.childNodes : []),
+        ];
+
+        const inlineScripts = [];
+        const externalScripts = [];
+
+        for (const node of parsedNodes) {
+            if (node.nodeType === Node.ELEMENT_NODE && node.tagName.toUpperCase() === 'SCRIPT') {
+                const src = node.getAttribute('src');
+                if (src) {
+                    externalScripts.push(node);
+                } else if ((node.textContent || '').trim()) {
+                    inlineScripts.push(node);
+                }
+            } else if (node.nodeType === Node.ELEMENT_NODE || (node.nodeType === Node.TEXT_NODE && (node.textContent || '').trim())) {
+                doc.body.appendChild(doc.importNode(node, true));
+            }
+        }
+
+        for (const inlineNode of inlineScripts) {
+            const s1 = doc.createElement('script');
+            s1.type = inlineNode.getAttribute('type') || 'text/javascript';
+            s1.text = inlineNode.textContent || '';
+            doc.body.appendChild(s1);
+        }
+
+        for (const extNode of externalScripts) {
+            const s2 = doc.createElement('script');
+            s2.type = extNode.getAttribute('type') || 'text/javascript';
+            s2.async = false;
+            for (const attr of Array.from(extNode.attributes)) {
+                if (attr.name !== 'src' && attr.name !== 'type' && attr.name !== 'async') {
+                    s2.setAttribute(attr.name, attr.value);
+                }
+            }
+            s2.src = extNode.getAttribute('src');
+            doc.body.appendChild(s2);
+        }
+
         containerEl.dataset.zynAdSig = sig;
     },
 };
