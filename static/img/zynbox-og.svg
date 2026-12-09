@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="ZynBox — All-in-One Social Media Video and Audio Downloader">
+  <defs>
+    <linearGradient id="og-accent" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ec4899"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="og-icon-bg" x1="0" y1="0" x2="140" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ec4899"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <radialGradient id="og-glow-pink" cx="240" cy="140" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ec4899" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#0b0b0f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="og-glow-violet" cx="980" cy="520" r="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#0b0b0f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Base Dark Surface -->
+  <rect width="1200" height="630" fill="#0b0b0f"/>
+  <rect width="1200" height="630" fill="url(#og-glow-pink)"/>
+  <rect width="1200" height="630" fill="url(#og-glow-violet)"/>
+
+  <!-- Subtle Outer Glass Card -->
+  <rect x="48" y="48" width="1104" height="534" rx="36" fill="#13131b" fill-opacity="0.88" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+
+  <!-- Top Gradient Accent Bar -->
+  <rect x="48" y="48" width="1104" height="8" rx="4" fill="url(#og-accent)"/>
+
+  <!-- Brand Icon Badge -->
+  <g transform="translate(104 118)">
+    <rect width="108" height="108" rx="26" fill="url(#og-icon-bg)"/>
+    <g fill="#ffffff" transform="scale(0.2109) translate(0 -18)">
+      <rect x="128" y="120" width="256" height="48" rx="10"/>
+      <polygon points="296,168 384,168 216,292 128,292"/>
+      <polygon points="112,292 232,292 172,362" stroke="#ffffff" stroke-width="12" stroke-linejoin="round"/>
+      <rect x="128" y="388" width="256" height="44" rx="10"/>
+    </g>
+  </g>
+
+  <!-- Brand Wordmark -->
+  <text x="236" y="186" font-family="Poppins, system-ui, -apple-system, Segoe UI, sans-serif" font-size="68" font-weight="900" letter-spacing="-2" fill="#ffffff">
+    ZYN<tspan fill="url(#og-accent)">BOX</tspan>
+  </text>
+
+  <!-- Free Badge -->
+  <g transform="translate(756 138)">
+    <rect width="340" height="48" rx="24" fill="#ec4899" fill-opacity="0.14" stroke="#ec4899" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="28" cy="24" r="6" fill="url(#og-accent)"/>
+    <text x="48" y="30" font-family="Poppins, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#f9a8d4">FREE · HD 1080P · NO WATERMARK</text>
+  </g>
+
+  <!-- Headline -->
+  <text x="104" y="310" font-family="Poppins, system-ui, -apple-system, Segoe UI, sans-serif" font-size="52" font-weight="800" fill="#ffffff">
+    All-in-One Social Media
+  </text>
+  <text x="104" y="374" font-family="Poppins, system-ui, -apple-system, Segoe UI, sans-serif" font-size="52" font-weight="800" fill="url(#og-accent)">
+    Video &amp; Audio Downloader
+  </text>
+
+  <!-- Subheadline -->
+  <text x="104" y="428" font-family="Poppins, system-ui, -apple-system, Segoe UI, sans-serif" font-size="23" font-weight="400" fill="#a1a1aa">
+    Save crisp 4K / 1080p MP4 videos &amp; MP3 / M4A audio directly to your browser with zero storage.
+  </text>
+
+  <!-- Platform Pills -->
+  <g transform="translate(104 472)" font-family="Poppins, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700">
+    <rect x="0" y="0" width="130" height="46" rx="23" fill="#ef4444" fill-opacity="0.18" stroke="#ef4444" stroke-opacity="0.45"/>
+    <text x="65" y="29" text-anchor="middle" fill="#fca5a5">YouTube</text>
+
+    <rect x="146" y="0" width="122" height="46" rx="23" fill="#06b6d4" fill-opacity="0.18" stroke="#06b6d4" stroke-opacity="0.45"/>
+    <text x="207" y="29" text-anchor="middle" fill="#67e8f9">TikTok</text>
+
+    <rect x="284" y="0" width="146" height="46" rx="23" fill="#ec4899" fill-opacity="0.18" stroke="#ec4899" stroke-opacity="0.45"/>
+    <text x="357" y="29" text-anchor="middle" fill="#f9a8d4">Instagram</text>
+
+    <rect x="446" y="0" width="140" height="46" rx="23" fill="#3b82f6" fill-opacity="0.18" stroke="#3b82f6" stroke-opacity="0.45"/>
+    <text x="516" y="29" text-anchor="middle" fill="#93c5fd">Facebook</text>
+
+    <rect x="602" y="0" width="140" height="46" rx="23" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.28"/>
+    <text x="672" y="29" text-anchor="middle" fill="#e4e4e7">X / Twitter</text>
+
+    <rect x="758" y="0" width="128" height="46" rx="23" fill="#f43f5e" fill-opacity="0.18" stroke="#f43f5e" stroke-opacity="0.45"/>
+    <text x="822" y="29" text-anchor="middle" fill="#fda4af">Pinterest</text>
+
+    <rect x="902" y="0" width="110" height="46" rx="23" fill="#f97316" fill-opacity="0.18" stroke="#f97316" stroke-opacity="0.45"/>
+    <text x="957" y="29" text-anchor="middle" fill="#fdba74">Reddit</text>
+  </g>
+</svg>

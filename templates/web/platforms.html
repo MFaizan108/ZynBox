@@ -1,0 +1,87 @@
+{% extends "web/base.html" %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block meta_keywords %}{{ seo.keywords }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+    <section class="text-center max-w-3xl mx-auto">
+        {% if breadcrumbs %}
+        <nav aria-label="Breadcrumb" class="mb-4 flex items-center justify-center flex-wrap gap-1.5 text-xs text-zinc-400">
+            {% for label, href in breadcrumbs %}
+                {% if not forloop.last %}
+                <a href="{{ href }}" class="hover:text-white transition">{{ label }}</a>
+                <span aria-hidden="true" class="text-zinc-600">/</span>
+                {% else %}
+                <span aria-current="page" class="text-zinc-200 font-medium">{{ label }}</span>
+                {% endif %}
+            {% endfor %}
+        </nav>
+        {% endif %}
+        <span class="text-xs font-bold uppercase tracking-widest text-violet-400">Supported Networks</span>
+        <h1 class="mt-2 text-3xl sm:text-5xl font-black text-white tracking-tight">
+            Supported <span class="zyn-text-gradient">Social Media Platforms</span>
+        </h1>
+        <p class="mt-4 text-sm sm:text-base text-zinc-400 leading-relaxed">
+            ZynBox extracts crisp HD MP4 videos and high-bitrate MP3/M4A audio across 10 dedicated social media downloaders and audio converters with zero software installation.
+        </p>
+    </section>
+
+    <section aria-labelledby="flagship-platforms-heading" class="space-y-6">
+        <h2 id="flagship-platforms-heading" class="text-xl sm:text-2xl font-black text-white">Core Platform Downloaders</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for page in core_platform_pages %}
+            <article class="rounded-2xl glass-card p-6 flex flex-col justify-between gap-4 hover:border-pink-500/40 transition">
+                <div class="space-y-3">
+                    <span class="inline-block px-2.5 py-1 rounded-lg border text-xs font-bold {{ page.accent_badge }}">{{ page.platform_name }}</span>
+                    <h3 class="text-lg font-extrabold text-white">{{ page.h1_full }}</h3>
+                    <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">{{ page.description }}</p>
+                    <ul class="space-y-1.5 text-xs text-zinc-300 pt-1">
+                        {% for feat in page.features %}
+                        <li class="flex items-start gap-2">
+                            <span class="text-pink-400 font-bold">&check;</span>
+                            <span>{{ feat }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <a href="{% url page.route_name %}"
+                   class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl zyn-gradient zyn-gradient-hover text-white text-xs sm:text-sm font-bold shadow-lg shadow-pink-500/20 transition">
+                    Open {{ page.short_label }} &rarr;
+                </a>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section aria-labelledby="longtail-platforms-heading" class="space-y-6">
+        <h2 id="longtail-platforms-heading" class="text-xl sm:text-2xl font-black text-white">Specialized Converters &amp; Downloaders</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for page in longtail_platform_pages %}
+            <article id="{{ page.platform_key }}" class="rounded-2xl glass-card p-6 flex flex-col justify-between gap-4 hover:border-violet-500/40 transition scroll-mt-24">
+                <div class="space-y-3">
+                    <span class="inline-block px-2.5 py-1 rounded-lg border text-xs font-bold {{ page.accent_badge }}">{{ page.platform_name }}</span>
+                    <h3 class="text-lg font-extrabold text-white">{{ page.h1_full }}</h3>
+                    <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">{{ page.description }}</p>
+                    <ul class="space-y-1.5 text-xs text-zinc-300 pt-1">
+                        {% for feat in page.features %}
+                        <li class="flex items-start gap-2">
+                            <span class="text-violet-400 font-bold">&check;</span>
+                            <span>{{ feat }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <a href="{% url page.route_name %}"
+                   class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl zyn-gradient zyn-gradient-hover text-white text-xs sm:text-sm font-bold shadow-lg shadow-pink-500/20 transition">
+                    Open {{ page.short_label }} &rarr;
+                </a>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

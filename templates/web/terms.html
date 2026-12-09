@@ -1,0 +1,29 @@
+{% extends "web/base.html" %}
+
+{% block title %}Terms of Service — ZynBox{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+    <article class="rounded-3xl glass-card p-6 sm:p-10 space-y-6">
+        <header>
+            <span class="text-xs font-bold uppercase tracking-widest text-pink-400">Legal</span>
+            <h1 class="text-3xl font-black text-white mt-1">Terms of Service</h1>
+            <p class="text-xs text-zinc-400 mt-1">Last updated: December 2026</p>
+        </header>
+
+        <div class="space-y-4 text-sm text-zinc-300 leading-relaxed">
+            <p>
+                By accessing or using ZynBox, you agree to use this service strictly for lawful, personal, non-commercial downloading of publicly accessible content that you are authorized to save.
+            </p>
+            <h2 class="text-base font-bold text-white pt-2">1. Fair Usage &amp; Rate Limits</h2>
+            <p>
+                Automated scraping, abuse of API rate limits, or attempts to proxy non-supported domains are strictly prohibited.
+            </p>
+            <h2 class="text-base font-bold text-white pt-2">2. No Warranty</h2>
+            <p>
+                ZynBox is provided "as is" without warranties of any kind. Availability of third-party platform extraction depends on upstream social networks.
+            </p>
+        </div>
+    </article>
+</div>
+{% endblock %}

@@ -1,0 +1,468 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}{% if seo.title %}{{ seo.title }}{% else %}{{ page_title|default:"All-in-One Video & Audio Downloader" }} — ZynBox{% endif %}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ seo.description|default:'Download HD MP4 videos and MP3/M4A audio free from YouTube, TikTok (No Watermark), Instagram Reels & Stories, Facebook, X/Twitter, Pinterest, and Reddit with ZynBox.' }}{% endblock %}" />
+    <meta name="keywords" content="{% block meta_keywords %}{{ seo.keywords|default:'video downloader, TikTok video downloader without watermark, Instagram Reels downloader, YouTube video downloader, Facebook HD downloader, X Twitter video downloader, MP3 audio downloader, ZynBox' }}{% endblock %}" />
+    <meta name="robots" content="{% block meta_robots %}{{ meta_robots|default:'index, follow' }}{% endblock %}" />
+    <meta name="theme-color" content="#0b0b0f" />
+    <link rel="canonical" href="{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}" />
+    <link rel="manifest" href="{% static 'manifest.json' %}" />
+
+    <!-- Open Graph / Social Sharing Metadata -->
+    <meta property="og:site_name" content="ZynBox" />
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}" />
+    <meta property="og:title" content="{% block og_title %}{% if seo.title %}{{ seo.title }}{% else %}{{ page_title|default:'All-in-One Video & Audio Downloader' }} — ZynBox{% endif %}{% endblock %}" />
+    <meta property="og:description" content="{% block og_description %}{{ seo.description|default:'Download HD MP4 videos and MP3/M4A audio free from YouTube, TikTok (No Watermark), Instagram Reels & Stories, Facebook, X/Twitter, Pinterest, and Reddit with ZynBox.' }}{% endblock %}" />
+    <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}" />
+    <meta property="og:image" content="{% block og_image %}{{ og_image_url }}{% endblock %}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ZynBox All-in-One Social Media Video & Audio Downloader" />
+
+    <!-- Twitter Card Metadata -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{% block twitter_title %}{% if seo.title %}{{ seo.title }}{% else %}{{ page_title|default:'All-in-One Video & Audio Downloader' }} — ZynBox{% endif %}{% endblock %}" />
+    <meta name="twitter:description" content="{% block twitter_description %}{{ seo.description|default:'Download HD MP4 videos and MP3/M4A audio free from YouTube, TikTok (No Watermark), Instagram Reels & Stories, Facebook, X/Twitter, Pinterest, and Reddit with ZynBox.' }}{% endblock %}" />
+    <meta name="twitter:image" content="{% block twitter_image %}{{ og_image_url }}{% endblock %}" />
+
+    <!-- Custom SVG Favicon -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/zynbox-icon.svg' %}">
+
+    <!-- Preconnect & DNS-Prefetch Hints for Core Web Vitals -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+
+    <!-- Poppins Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+    <!-- Pre-Built Minified Static Tailwind Stylesheet (Zero Render-Blocking CDN JS) -->
+    <link rel="stylesheet" href="{% static 'css/zynbox.min.css' %}" />
+
+    <!-- Structured JSON-LD Schema (WebApplication + FAQPage + BreadcrumbList) -->
+    {% block structured_data %}
+    <script type="application/ld+json">{{ jsonld_schema|default:default_jsonld_schema }}</script>
+    {% endblock %}
+
+    <!-- Deferred Shell + Alpine.js (Non-Render-Blocking) -->
+    <script defer src="{% static 'js/zynbox-shell.js' %}"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="min-h-screen flex flex-col bg-zyn-bg text-zinc-100 antialiased selection:bg-pink-500 selection:text-white"
+      x-data="zynShell()"
+      x-init="init()">
+
+    <!-- Ambient Top Background Glow -->
+    <div class="fixed inset-x-0 top-0 h-[480px] pointer-events-none overflow-hidden -z-10">
+        <div class="absolute -top-36 left-1/4 w-[520px] h-[360px] rounded-full bg-pink-600/15 blur-[130px]"></div>
+        <div class="absolute -top-24 right-1/4 w-[520px] h-[360px] rounded-full bg-violet-600/15 blur-[130px]"></div>
+    </div>
+
+    <!-- Global Toast Notification -->
+    <div x-cloak x-show="toast.visible"
+         x-transition.opacity.duration.200ms
+         class="fixed bottom-6 right-6 z-[100] max-w-sm px-4 py-3 rounded-xl shadow-2xl border backdrop-blur-xl flex items-center gap-3 text-sm font-medium"
+         :class="toast.type === 'error' ? 'bg-red-950/95 border-red-500/40 text-red-100' : 'bg-[#151520]/95 border-pink-500/35 text-zinc-100'">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full shrink-0"
+              :class="toast.type === 'error' ? 'bg-red-500' : 'zyn-gradient'"></span>
+        <span x-text="toast.message"></span>
+    </div>
+
+    <!-- Sticky Glassmorphism Navigation Header -->
+    <header class="fixed top-0 inset-x-0 z-50 transition-all duration-300 border-b"
+            :class="scrolled
+                ? 'bg-[#0b0b0f]/85 backdrop-blur-2xl border-white/10 shadow-2xl shadow-black/50'
+                : 'bg-[#0b0b0f]/50 backdrop-blur-md border-white/5'">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="h-16 flex items-center justify-between gap-4">
+
+                <!-- Left: Custom SVG Logo + Permanent Public Nav (with History) -->
+                <div class="flex items-center gap-7">
+                    <a href="{% url 'web-downloader' %}" class="flex items-center gap-2.5 group shrink-0">
+                        <img src="{% static 'img/zynbox-icon.svg' %}" alt="ZynBox Logo" width="32" height="32" decoding="async" class="w-8 h-8 rounded-lg shadow-lg shadow-pink-500/20 group-hover:scale-105 transition-transform">
+                        <span class="text-xl font-black tracking-tight text-white">
+                            ZYN<span class="zyn-text-gradient">BOX</span>
+                        </span>
+                    </a>
+
+                    <nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-1 text-sm font-medium">
+                        <a href="{% url 'web-downloader' %}"
+                           class="px-3.5 py-2 rounded-xl transition {% if active_nav == 'downloader' %}text-white bg-white/10{% else %}text-zinc-300 hover:text-white hover:bg-white/5{% endif %}">
+                            Downloader
+                        </a>
+                        <a href="{% url 'web-history' %}"
+                           class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 {% if active_nav == 'history' %}text-white bg-white/10{% else %}text-zinc-300 hover:text-white hover:bg-white/5{% endif %}">
+                            <svg class="w-4 h-4 text-pink-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            History
+                        </a>
+                        <a href="{% url 'web-how-to-use' %}"
+                           class="px-3.5 py-2 rounded-xl transition {% if active_nav == 'how-to-use' %}text-white bg-white/10{% else %}text-zinc-300 hover:text-white hover:bg-white/5{% endif %}">
+                            How to Use
+                        </a>
+                        <a href="{% url 'web-platforms' %}"
+                           class="px-3.5 py-2 rounded-xl transition {% if active_nav == 'platforms' %}text-white bg-white/10{% else %}text-zinc-300 hover:text-white hover:bg-white/5{% endif %}">
+                            Platforms
+                        </a>
+                        <a href="{% url 'web-dmca' %}"
+                           class="px-3.5 py-2 rounded-xl transition {% if active_nav == 'dmca' %}text-white bg-white/10{% else %}text-zinc-300 hover:text-white hover:bg-white/5{% endif %}">
+                            DMCA
+                        </a>
+                    </nav>
+                </div>
+
+                <!-- Right: Auth / Profile -->
+                <div class="flex items-center gap-3">
+                    <template x-if="!user">
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                    @click="openAuthModal('login')"
+                                    class="px-4 py-2 rounded-xl zyn-gradient zyn-gradient-hover text-white text-sm font-semibold shadow-lg shadow-pink-500/20 transition shrink-0">
+                                Sign In
+                            </button>
+                        </div>
+                    </template>
+
+                    <template x-if="user">
+                        <div class="relative shrink-0" @click.away="profileOpen = false">
+                            <button type="button"
+                                    @click="profileOpen = !profileOpen"
+                                    class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 transition">
+                                <span class="w-7 h-7 rounded-full zyn-gradient flex items-center justify-center text-xs font-bold text-white uppercase"
+                                      x-text="(user.username || user.email || 'U').slice(0, 1)"></span>
+                                <span class="hidden sm:inline text-sm font-medium text-white max-w-[110px] truncate"
+                                      x-text="user.username"></span>
+                                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
+
+                            <div x-cloak x-show="profileOpen"
+                                 x-transition.opacity.duration.150ms
+                                 class="absolute right-0 mt-2 w-56 rounded-2xl bg-[#13131b]/95 backdrop-blur-2xl border border-white/10 shadow-2xl p-2 z-50">
+                                <div class="px-3 py-2.5 border-b border-white/10">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="text-sm font-semibold text-white truncate" x-text="user.username"></p>
+                                        <span x-show="user.is_premium"
+                                              class="px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-300 text-[10px] font-bold uppercase">PRO</span>
+                                    </div>
+                                    <p class="text-xs text-zinc-400 truncate mt-0.5" x-text="user.email"></p>
+                                </div>
+                                <div class="py-1 space-y-0.5">
+                                    <a href="{% url 'web-history' %}"
+                                       class="block px-3 py-2 rounded-lg text-sm text-zinc-200 hover:bg-white/10">
+                                        Download History
+                                    </a>
+                                </div>
+                                <div class="pt-1 border-t border-white/10">
+                                    <button type="button"
+                                            @click="logout()"
+                                            class="w-full text-left px-3 py-2 rounded-lg text-sm text-red-400 hover:bg-red-500/10 font-medium">
+                                        Sign Out
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Mobile Menu Toggle -->
+                    <button type="button"
+                            aria-label="Toggle navigation menu"
+                            @click="mobileMenuOpen = !mobileMenuOpen"
+                            class="md:hidden p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10">
+                        <svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Drawer -->
+        <nav aria-label="Mobile Navigation"
+             x-cloak x-show="mobileMenuOpen"
+             x-transition
+             class="md:hidden bg-[#13131b]/95 backdrop-blur-2xl border-t border-white/10 px-4 py-3 space-y-1">
+            <a href="{% url 'web-downloader' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-200 hover:bg-white/10">Downloader</a>
+            <a href="{% url 'web-history' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-pink-300 hover:bg-white/10">History</a>
+            <a href="{% url 'web-how-to-use' %}" @click="mobileMenuOpen = false" class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-200 hover:bg-white/10">How to Use</a>
+            <a href="{% url 'web-platforms' %}" @click="mobileMenuOpen = false" class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-200 hover:bg-white/10">Supported Platforms</a>
+            <div class="pt-2 mt-2 border-t border-white/10 space-y-1">
+                <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-500">Platform Downloaders</p>
+                {% for item in platform_seo_links %}
+                <a href="{% url item.route_name %}" @click="mobileMenuOpen = false" class="block px-3 py-1.5 rounded-lg text-sm text-zinc-300 hover:text-white hover:bg-white/10">{{ item.short_label }}</a>
+                {% endfor %}
+            </div>
+            <div class="pt-2 mt-2 border-t border-white/10 space-y-1">
+                <a href="{% url 'web-dmca' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-200 hover:bg-white/10">DMCA</a>
+                <a href="{% url 'web-privacy' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-200 hover:bg-white/10">Privacy</a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Dynamic Top Banner Ad Slot (web_top_banner) -->
+    <div x-cloak x-show="topBanner" class="pt-20 pb-2 px-4">
+        <div class="max-w-5xl mx-auto">
+            <div class="relative rounded-2xl overflow-hidden glass-card p-2.5 text-center">
+                <span class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
+                <template x-if="topBanner && topBanner.script_code">
+                    <div x-ref="topBannerScript" class="flex justify-center"></div>
+                </template>
+                <template x-if="topBanner && !topBanner.script_code && topBanner.ad_url">
+                    <a :href="topBanner.click_url || '#'"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       @click="trackAdEvent(topBanner.id, 'click')"
+                       class="block">
+                        <img :src="topBanner.ad_url" :alt="topBanner.name || 'Sponsored advertisement'" width="728" height="90" loading="lazy" decoding="async" class="mx-auto max-h-24 w-auto rounded-lg object-contain" />
+                    </a>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Page Content -->
+    <main class="flex-1" :class="topBanner ? 'pt-2' : 'pt-20'">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Dynamic Bottom Banner Ad Slot (web_bottom_banner) -->
+    <div x-cloak x-show="bottomBanner" class="py-6 px-4">
+        <div class="max-w-5xl mx-auto">
+            <div class="relative rounded-2xl overflow-hidden glass-card p-2.5 text-center">
+                <span class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
+                <template x-if="bottomBanner && bottomBanner.script_code">
+                    <div x-ref="bottomBannerScript" class="flex justify-center"></div>
+                </template>
+                <template x-if="bottomBanner && !bottomBanner.script_code && bottomBanner.ad_url">
+                    <a :href="bottomBanner.click_url || '#'"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       @click="trackAdEvent(bottomBanner.id, 'click')"
+                       class="block">
+                        <img :src="bottomBanner.ad_url" :alt="bottomBanner.name || 'Sponsored advertisement'" width="728" height="90" loading="lazy" decoding="async" class="mx-auto max-h-24 w-auto rounded-lg object-contain" />
+                    </a>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 bg-black/50 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 text-sm text-zinc-400">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Brand Summary -->
+                <div class="space-y-3">
+                    <a href="{% url 'web-downloader' %}" class="inline-flex items-center gap-2.5">
+                        <img src="{% static 'img/zynbox-icon.svg' %}" alt="ZynBox Logo" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-md">
+                        <span class="font-black text-white tracking-tight text-base">ZYN<span class="zyn-text-gradient">BOX</span></span>
+                    </a>
+                    <p class="text-xs text-zinc-400 leading-relaxed max-w-xs">
+                        All-in-One Social Media Video &amp; Audio Downloader. Save crisp 4K/1080p MP4 videos and MP3/M4A audio directly in your browser with zero server storage.
+                    </p>
+                </div>
+
+                <!-- Core Platform Downloader Landing Pages -->
+                <nav aria-label="Core Platform Video Downloaders" class="space-y-2.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">Video Downloaders</h2>
+                    <ul class="space-y-1.5 text-xs">
+                        <li><a href="{% url 'seo-tiktok-downloader' %}" class="hover:text-white transition">TikTok Video Downloader (No Watermark)</a></li>
+                        <li><a href="{% url 'seo-instagram-downloader' %}" class="hover:text-white transition">Instagram Reels &amp; Video Downloader</a></li>
+                        <li><a href="{% url 'seo-youtube-downloader' %}" class="hover:text-white transition">YouTube Video &amp; MP3 Downloader</a></li>
+                        <li><a href="{% url 'seo-facebook-downloader' %}" class="hover:text-white transition">Facebook HD Video &amp; Reels Downloader</a></li>
+                        <li><a href="{% url 'seo-twitter-downloader' %}" class="hover:text-white transition">X (Twitter) Video &amp; GIF Downloader</a></li>
+                    </ul>
+                </nav>
+
+                <!-- Long-Tail Converters & Specialized Downloaders -->
+                <nav aria-label="Specialized Converters and Downloaders" class="space-y-2.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">Converters &amp; Tools</h2>
+                    <ul class="space-y-1.5 text-xs">
+                        <li><a href="{% url 'seo-youtube-mp3-converter' %}" class="hover:text-white transition">YouTube to MP3 &amp; M4A Converter</a></li>
+                        <li><a href="{% url 'seo-youtube-shorts-downloader' %}" class="hover:text-white transition">YouTube Shorts Downloader HD</a></li>
+                        <li><a href="{% url 'seo-instagram-story-saver' %}" class="hover:text-white transition">Instagram Story &amp; Highlights Saver</a></li>
+                        <li><a href="{% url 'seo-pinterest-video-downloader' %}" class="hover:text-white transition">Pinterest Video &amp; Idea Pin Downloader</a></li>
+                        <li><a href="{% url 'seo-reddit-video-downloader' %}" class="hover:text-white transition">Reddit Video Downloader With Audio</a></li>
+                    </ul>
+                </nav>
+
+                <!-- Resources & Legal -->
+                <nav aria-label="Footer Resources and Legal" class="space-y-2.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">Resources &amp; Legal</h2>
+                    <ul class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                        <li><a href="{% url 'web-downloader' %}" class="hover:text-white transition">Downloader</a></li>
+                        <li><a href="{% url 'web-history' %}" class="hover:text-white transition">History</a></li>
+                        <li><a href="{% url 'web-how-to-use' %}" class="hover:text-white transition">How to Use</a></li>
+                        <li><a href="{% url 'web-platforms' %}" class="hover:text-white transition">Platforms</a></li>
+                        <li><a href="{% url 'web-privacy' %}" class="hover:text-white transition">Privacy Policy</a></li>
+                        <li><a href="{% url 'web-dmca' %}" class="hover:text-white transition">DMCA</a></li>
+                        <li><a href="{% url 'web-terms' %}" class="hover:text-white transition">Terms</a></li>
+                        <li><a href="/sitemap.xml" class="hover:text-white transition">Sitemap</a></li>
+                        <li><a href="/api/docs/" class="hover:text-white transition">API Docs</a></li>
+                    </ul>
+                </nav>
+            </div>
+
+            <div class="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+                <p>&copy; {% now "Y" %} ZynBox &middot; All-in-One Social Video &amp; Audio Downloader.</p>
+                <p>For personal, lawful use on publicly accessible media only.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Login / Register Modal (Google + Facebook OAuth & JWT Email/Password) -->
+    <div x-cloak x-show="authModalOpen"
+         x-transition.opacity.duration.200ms
+         class="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+         @keydown.escape.window="authModalOpen = false">
+        <div @click.away="authModalOpen = false"
+             class="w-full max-w-md rounded-2xl bg-[#13131b] border border-white/10 shadow-2xl overflow-hidden">
+
+            <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+                <div class="flex items-center gap-4">
+                    <button type="button"
+                            @click="authMode = 'login'; authError = ''"
+                            class="text-sm font-bold pb-1 border-b-2 transition"
+                            :class="authMode === 'login' ? 'text-white border-pink-500' : 'text-zinc-400 border-transparent hover:text-white'">
+                        Sign In
+                    </button>
+                    <button type="button"
+                            @click="authMode = 'register'; authError = ''"
+                            class="text-sm font-bold pb-1 border-b-2 transition"
+                            :class="authMode === 'register' ? 'text-white border-pink-500' : 'text-zinc-400 border-transparent hover:text-white'">
+                        Create Account
+                    </button>
+                </div>
+                <button type="button" @click="authModalOpen = false" class="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <!-- Social Login Buttons -->
+                <div class="space-y-2.5">
+                    {% if google_oauth_enabled %}
+                    <a href="/accounts/google/login/?process=login"
+                       class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 font-bold text-sm flex items-center justify-center gap-2.5 shadow transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24">
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.17-2 3.71-4.95 3.71-8.7z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+                            <path fill="#34A853" d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.08.72-2.45 1.16-4.22 1.16-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        </svg>
+                        Continue with Google
+                    </a>
+                    {% else %}
+                    <button type="button"
+                            @click="window.zynToast('Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in .env to enable Google Sign-In.', 'error')"
+                            class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 font-bold text-sm flex items-center justify-center gap-2.5 shadow transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24">
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.17-2 3.71-4.95 3.71-8.7z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+                            <path fill="#34A853" d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.08.72-2.45 1.16-4.22 1.16-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        </svg>
+                        Continue with Google
+                    </button>
+                    {% endif %}
+
+                    {% if facebook_oauth_enabled %}
+                    <a href="/accounts/facebook/login/?process=login"
+                       class="w-full py-2.5 px-4 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow transition">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                        </svg>
+                        Continue with Facebook
+                    </a>
+                    {% else %}
+                    <button type="button"
+                            @click="window.zynToast('Add FACEBOOK_APP_ID & FACEBOOK_APP_SECRET in .env to enable Facebook Sign-In.', 'error')"
+                            class="w-full py-2.5 px-4 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow transition">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                        </svg>
+                        Continue with Facebook
+                    </button>
+                    {% endif %}
+                </div>
+
+                <div class="flex items-center gap-3 text-xs text-zinc-500">
+                    <span class="h-px flex-1 bg-white/10"></span>
+                    <span>or continue with email</span>
+                    <span class="h-px flex-1 bg-white/10"></span>
+                </div>
+
+                <!-- Standard Email/Password Form -->
+                <form @submit.prevent="submitAuth()" class="space-y-3.5">
+                    <div x-show="authError"
+                         class="p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-sm text-red-200"
+                         x-text="authError"></div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Email</label>
+                        <input type="email" required x-model="authForm.email" placeholder="you@example.com"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-zyn-bg border border-white/10 text-white placeholder-zinc-500 text-sm focus:outline-none focus:border-pink-500" />
+                    </div>
+
+                    <div x-show="authMode === 'register'">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Username</label>
+                        <input type="text" :required="authMode === 'register'" x-model="authForm.username" placeholder="zynuser"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-zyn-bg border border-white/10 text-white placeholder-zinc-500 text-sm focus:outline-none focus:border-pink-500" />
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Password</label>
+                        <input type="password" required minlength="8" x-model="authForm.password" placeholder="••••••••"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-zyn-bg border border-white/10 text-white placeholder-zinc-500 text-sm focus:outline-none focus:border-pink-500" />
+                    </div>
+
+                    <div x-show="authMode === 'register'">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Confirm Password</label>
+                        <input type="password" :required="authMode === 'register'" minlength="8" x-model="authForm.password_confirm" placeholder="••••••••"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-zyn-bg border border-white/10 text-white placeholder-zinc-500 text-sm focus:outline-none focus:border-pink-500" />
+                    </div>
+
+                    <button type="submit"
+                            :disabled="authSubmitting"
+                            class="w-full py-3 rounded-xl zyn-gradient zyn-gradient-hover disabled:opacity-60 text-white font-bold text-sm shadow-lg shadow-pink-500/25 transition flex items-center justify-center gap-2">
+                        <svg x-show="authSubmitting" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                        </svg>
+                        <span x-text="authMode === 'login' ? 'Sign In to ZynBox' : 'Create Free Account'"></span>
+                    </button>
+                </form>
+
+                <div class="text-center text-xs text-zinc-500 pt-1">
+                    <a href="{% url 'account_login' %}" class="hover:text-pink-300 transition">Open full Sign In page</a>
+                    &middot;
+                    <a href="{% url 'account_signup' %}" class="hover:text-pink-300 transition">Full Sign Up page</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Minimal Server Session Bootstrap (Core shell logic loaded via deferred static JS) -->
+    <script>
+        {% if request.user.is_authenticated %}
+        window.ZYN_SESSION_USER = {
+            id: {{ request.user.id }},
+            username: "{{ request.user.username|escapejs }}",
+            email: "{{ request.user.email|escapejs }}",
+            is_premium: {{ request.user.is_premium|yesno:"true,false" }},
+            via_session: true
+        };
+        {% else %}
+        window.ZYN_SESSION_USER = null;
+        {% endif %}
+    </script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

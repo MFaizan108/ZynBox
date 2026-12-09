@@ -1,0 +1,33 @@
+{% extends "web/base.html" %}
+
+{% block title %}Privacy Policy — ZynBox{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+    <article class="rounded-3xl glass-card p-6 sm:p-10 space-y-6">
+        <header>
+            <span class="text-xs font-bold uppercase tracking-widest text-pink-400">Legal</span>
+            <h1 class="text-3xl font-black text-white mt-1">Privacy Policy</h1>
+            <p class="text-xs text-zinc-400 mt-1">Last updated: December 2026</p>
+        </header>
+
+        <div class="space-y-4 text-sm text-zinc-300 leading-relaxed">
+            <p>
+                ZynBox is a stateless social media video and audio extraction tool. We do <strong>not</strong> host, archive, or permanently store any downloaded video or audio files on our servers.
+            </p>
+            <h2 class="text-base font-bold text-white pt-2">1. Information We Collect</h2>
+            <p>
+                When you use ZynBox anonymously, we temporarily process the submitted public media URL solely to extract downloadable format metadata and enforce anti-abuse rate limits. If you create an account, we store your email, username, and securely hashed password.
+            </p>
+            <h2 class="text-base font-bold text-white pt-2">2. Direct Streaming Proxy</h2>
+            <p>
+                Media downloads are streamed chunk-by-chunk in memory from authorized social media CDNs directly to your browser and are never written to server disk.
+            </p>
+            <h2 class="text-base font-bold text-white pt-2">3. Advertising &amp; Cookies</h2>
+            <p>
+                ZynBox displays banner and interstitial ads to keep the service free. Third-party ad partners may use standard browser storage in accordance with their own privacy policies.
+            </p>
+        </div>
+    </article>
+</div>
+{% endblock %}

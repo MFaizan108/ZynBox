@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ZynBox">
+  <defs>
+    <linearGradient id="zb-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ec4899"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <radialGradient id="zb-glow" cx="256" cy="256" r="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0.55" stop-color="#1e0a3c" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1e0a3c" stop-opacity="0.45"/>
+    </radialGradient>
+    <linearGradient id="zb-shine" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#zb-bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#zb-glow)"/>
+  <rect width="512" height="512" rx="112" fill="url(#zb-shine)"/>
+
+  <g fill="#ffffff" transform="translate(0 -18)">
+    <!-- Z top bar -->
+    <rect x="128" y="120" width="256" height="48" rx="10"/>
+    <!-- Z diagonal -->
+    <polygon points="296,168 384,168 216,292 128,292"/>
+    <!-- Play-triangle motif as downward arrowhead -->
+    <polygon points="112,292 232,292 172,362" stroke="#ffffff" stroke-width="12" stroke-linejoin="round"/>
+    <!-- Z bottom bar / download tray -->
+    <rect x="128" y="388" width="256" height="44" rx="10"/>
+  </g>
+</svg>

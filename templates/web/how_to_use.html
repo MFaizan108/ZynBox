@@ -1,0 +1,91 @@
+{% extends "web/base.html" %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block meta_keywords %}{{ seo.keywords }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+    <section class="text-center max-w-3xl mx-auto">
+        <span class="text-xs font-bold uppercase tracking-widest text-pink-400">Step-by-Step Guide</span>
+        <h1 class="mt-2 text-3xl sm:text-5xl font-black text-white tracking-tight">
+            How to Use <span class="zyn-text-gradient">ZynBox</span> Video Downloader
+        </h1>
+        <p class="mt-4 text-sm sm:text-base text-zinc-400 leading-relaxed">
+            Save HD 4K/1080p MP4 videos and MP3/M4A audio from TikTok, Instagram Reels, YouTube, Facebook, X (Twitter), Pinterest, and Reddit on any device—no app or registration required.
+        </p>
+        <div class="mt-6">
+            <a href="{% url 'web-downloader' %}"
+               class="inline-flex items-center gap-2 px-6 py-3 rounded-xl zyn-gradient zyn-gradient-hover text-white text-sm font-bold shadow-lg shadow-pink-500/25 transition">
+                Open All-in-One Downloader &rarr;
+            </a>
+        </div>
+    </section>
+
+    <section aria-labelledby="three-steps-heading" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <h2 id="three-steps-heading" class="sr-only">Three Steps to Download Any Video</h2>
+
+        <article class="rounded-2xl glass-card p-6 space-y-3">
+            <div class="w-11 h-11 rounded-xl zyn-gradient flex items-center justify-center text-white font-black text-lg">1</div>
+            <h3 class="text-lg font-bold text-white">Copy a Public Video URL</h3>
+            <p class="text-sm text-zinc-400 leading-relaxed">
+                Open YouTube, TikTok, Instagram, Facebook, X/Twitter, Pinterest, or Reddit and tap <strong>Share &rarr; Copy Link</strong> on any publicly accessible video, Reel, or Short.
+            </p>
+        </article>
+
+        <article class="rounded-2xl glass-card p-6 space-y-3">
+            <div class="w-11 h-11 rounded-xl zyn-gradient flex items-center justify-center text-white font-black text-lg">2</div>
+            <h3 class="text-lg font-bold text-white">Paste &amp; Extract Formats</h3>
+            <p class="text-sm text-zinc-400 leading-relaxed">
+                Visit the ZynBox downloader, tap <strong>Paste</strong>, and click <strong>Fetch Video</strong>. ZynBox inspects all available HD MP4 resolutions and MP3/M4A audio streams in seconds.
+            </p>
+        </article>
+
+        <article class="rounded-2xl glass-card p-6 space-y-3">
+            <div class="w-11 h-11 rounded-xl zyn-gradient flex items-center justify-center text-white font-black text-lg">3</div>
+            <h3 class="text-lg font-bold text-white">Select Quality &amp; Download</h3>
+            <p class="text-sm text-zinc-400 leading-relaxed">
+                Click your preferred quality pill (4K, 1080p Full HD, 720p HD, or Audio Only). Your media streams directly to your device with zero server storage.
+            </p>
+        </article>
+    </section>
+
+    <section aria-labelledby="dedicated-tools-heading" class="rounded-3xl glass-card p-6 sm:p-8 space-y-5">
+        <div class="text-center max-w-2xl mx-auto">
+            <h2 id="dedicated-tools-heading" class="text-2xl font-black text-white">Dedicated Platform Guides &amp; Downloaders</h2>
+            <p class="text-sm text-zinc-400 mt-1.5">Jump straight to a tailored downloader tool with platform-specific tips.</p>
+        </div>
+
+        <nav aria-label="Dedicated Platform Downloaders" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {% for item in platform_seo_links %}
+            <a href="{% url item.route_name %}"
+               class="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-3.5 transition flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-white">{{ item.short_label }}</span>
+                <span class="text-xs font-semibold text-pink-300">&rarr;</span>
+            </a>
+            {% endfor %}
+        </nav>
+    </section>
+
+    {% if seo.faqs %}
+    <section aria-labelledby="guide-faq-heading" class="max-w-4xl mx-auto space-y-3">
+        <h2 id="guide-faq-heading" class="text-2xl font-black text-white text-center mb-6">Device &amp; Troubleshooting FAQs</h2>
+        {% for item in seo.faqs %}
+        <article class="rounded-2xl glass-card overflow-hidden">
+            <details class="group" {% if forloop.first %}open{% endif %}>
+                <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none text-sm sm:text-base font-bold text-white hover:text-pink-300 transition">
+                    <span>{{ item.question }}</span>
+                    <svg class="w-5 h-5 text-zinc-400 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </summary>
+                <div class="px-5 pb-4 text-sm text-zinc-300 leading-relaxed border-t border-white/5 pt-3">
+                    {{ item.answer }}
+                </div>
+            </details>
+        </article>
+        {% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
