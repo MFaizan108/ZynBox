@@ -1,16 +1,87 @@
 {% extends "web/base.html" %}
+{% load static %}
 
 {% block title %}{{ seo.title|default:"ZynBox — All-in-One Social Media Video & Audio Downloader" }}{% endblock %}
 {% block meta_description %}{{ seo.description|default:"Download HD MP4 videos and MP3/M4A audio free from YouTube, TikTok (No Watermark), Instagram Reels & Stories, Facebook, X/Twitter, Pinterest, and Reddit with ZynBox." }}{% endblock %}
 {% block meta_keywords %}{{ seo.keywords|default:"video downloader, TikTok video downloader without watermark, Instagram Reels downloader, YouTube video downloader, Facebook HD downloader, X Twitter video downloader, MP3 audio downloader, ZynBox" }}{% endblock %}
+
+{% block head_scripts_before_alpine %}
+{% if not active_platform %}
+<script defer src="{% static 'js/speedtest.js' %}"></script>
+{% endif %}
+{% endblock %}
 
 {% block content %}
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-14"
      x-data="downloaderPage()"
      x-init="init()">
 
+    {% if not active_platform %}
+    <!-- Homepage Dual-Tool Quick Switcher (Video Downloader <-> Internet Speed Test) -->
+    <section aria-label="Choose ZynBox Tool" class="max-w-3xl mx-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <button type="button"
+                    @click="activeTool = 'downloader'"
+                    class="rounded-2xl p-4 text-left border transition flex items-center gap-3.5"
+                    :class="activeTool === 'downloader'
+                        ? 'glass-card border-pink-500/70 ring-2 ring-pink-500/25 shadow-xl shadow-pink-500/15'
+                        : 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]'">
+                <span class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center transition"
+                      :class="activeTool === 'downloader' ? 'zyn-gradient text-white shadow-lg shadow-pink-500/30' : 'bg-white/10 text-zinc-300'">
+                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+                    </svg>
+                </span>
+                <span class="min-w-0">
+                    <span class="block text-sm sm:text-base font-extrabold text-white">Video &amp; Audio Downloader</span>
+                    <span class="block text-xs text-zinc-400 truncate mt-0.5">TikTok, Reels, YouTube, FB, X &amp; MP3</span>
+                </span>
+            </button>
+
+            <button type="button"
+                    @click="activeTool = 'speedtest'"
+                    class="rounded-2xl p-4 text-left border transition flex items-center gap-3.5"
+                    :class="activeTool === 'speedtest'
+                        ? 'glass-card border-cyan-400/70 ring-2 ring-cyan-400/25 shadow-xl shadow-cyan-500/15'
+                        : 'bg-white/[0.03] border-white/10 hover:border-white/25 hover:bg-white/[0.06]'">
+                <span class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center transition"
+                      :class="activeTool === 'speedtest' ? 'bg-gradient-to-br from-cyan-500 to-violet-600 text-white shadow-lg shadow-cyan-500/30' : 'bg-white/10 text-cyan-300'">
+                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="flex items-center gap-2">
+                        <span class="text-sm sm:text-base font-extrabold text-white">Internet Speed Test</span>
+                        <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-extrabold uppercase">Live</span>
+                    </span>
+                    <span class="block text-xs text-zinc-400 truncate mt-0.5">Ookla-style Ping, Jitter, Down &amp; Up Mbps</span>
+                </span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Embedded Interactive Internet Speed Test Mode -->
+    <section x-cloak x-show="activeTool === 'speedtest'" class="text-center max-w-4xl mx-auto space-y-6">
+        <div>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-4">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                Multi-Stream Global Edge &middot; Zero Bandwidth Caps
+            </div>
+            <h2 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-[1.1]">
+                Internet <span class="zyn-text-gradient">Speed Test</span>
+            </h2>
+            <p class="mt-3 text-sm sm:text-base text-zinc-400 max-w-2xl mx-auto">
+                Press <strong>GO</strong> to test your live Download Mbps, Upload Mbps, Ping, and Jitter in seconds.
+            </p>
+        </div>
+
+        {% include "web/partials/speed_test_widget.html" with embedded=True %}
+    </section>
+    {% endif %}
+
     <!-- 1. Hero URL Paste Box & Platform Badges -->
-    <section class="text-center max-w-4xl mx-auto">
+    <section x-show="activeTool === 'downloader'" class="text-center max-w-4xl mx-auto">
         {% if breadcrumbs %}
         <nav aria-label="Breadcrumb" class="mb-4 flex items-center justify-center flex-wrap gap-1.5 text-xs text-zinc-400">
             {% for label, href in breadcrumbs %}
@@ -138,7 +209,7 @@
     </section>
 
     <!-- Loading Card -->
-    <section x-cloak x-show="loading" class="max-w-4xl mx-auto">
+    <section x-cloak x-show="activeTool === 'downloader' && loading" class="max-w-4xl mx-auto">
         <div class="rounded-3xl glass-card p-10 text-center">
             <svg class="w-11 h-11 text-pink-500 animate-spin mx-auto" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -150,7 +221,7 @@
     </section>
 
     <!-- 2. Video Preview Card & Quality Selector Pills -->
-    <section x-cloak x-show="result && !loading"
+    <section x-cloak x-show="activeTool === 'downloader' && result && !loading"
              x-transition.opacity.duration.200ms
              class="max-w-5xl mx-auto rounded-3xl glass-card overflow-hidden shadow-2xl shadow-violet-950/30">
 
@@ -574,6 +645,7 @@
 <script>
     function downloaderPage() {
         return {
+            activeTool: 'downloader',
             url: '',
             preferNoWatermark: true,
             loading: false,

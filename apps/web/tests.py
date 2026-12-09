@@ -146,8 +146,9 @@ class TechnicalSEOTests(TestCase):
             self.assertIn(full_loc, loc_priorities)
             self.assertEqual(loc_priorities[full_loc], "0.9")
 
-        for extra_path in ("/", "/how-to-use/", "/platforms/", "/dmca/", "/privacy/", "/terms/"):
+        for extra_path in ("/", "/speed-test/", "/how-to-use/", "/platforms/", "/dmca/", "/privacy/", "/terms/"):
             self.assertIn(f"http://testserver{extra_path}", loc_priorities)
+        self.assertEqual(loc_priorities["http://testserver/speed-test/"], "0.9")
 
     def test_all_ten_platform_and_longtail_seo_pages_and_schemas(self):
         longtail_paths = {p for p, _ in self.LONGTAIL_PLATFORM_CASES}
@@ -290,6 +291,47 @@ class TechnicalSEOTests(TestCase):
         self.assertIn("window.location.href = url", js_body)
         self.assertIn("window.innerWidth < 740", js_body)
         self.assertIn("navigator.serviceWorker.register('/sw.js'", js_body)
+
+    def test_speed_test_seo_page_and_homepage_dual_switcher(self):
+        # 1. Dedicated /speed-test/ SEO page
+        resp = self.client.get(reverse("speed_test"))
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        self.assertEqual(len(re.findall(r"<h1\b", html)), 1)
+        self.assertIn('<link rel="canonical" href="http://testserver/speed-test/" />', html)
+        self.assertIn('property="og:url" content="http://testserver/speed-test/"', html)
+        self.assertIn("/static/js/speedtest.js", html)
+        self.assertIn("zynSpeedTest()", html)
+        self.assertIn("Test Again", html)
+        self.assertIn("Ping", html)
+        self.assertIn("Jitter", html)
+        self.assertIn("Download", html)
+        self.assertIn("Upload", html)
+
+        graph = self._extract_jsonld_graph(html, "/speed-test/")
+        graph_types = {entry["@type"] for entry in graph}
+        self.assertIn("WebApplication", graph_types)
+        self.assertIn("FAQPage", graph_types)
+        self.assertIn("BreadcrumbList", graph_types)
+
+        # 2. Homepage dual-mode switcher & embedded speed test widget
+        home_resp = self.client.get("/")
+        self.assertEqual(home_resp.status_code, 200)
+        home_html = home_resp.content.decode("utf-8")
+        self.assertEqual(len(re.findall(r"<h1\b", home_html)), 1)
+        self.assertIn("activeTool = 'downloader'", home_html)
+        self.assertIn("activeTool = 'speedtest'", home_html)
+        self.assertIn('href="/speed-test/"', home_html)
+        self.assertIn("/static/js/speedtest.js", home_html)
+        self.assertIn("zynSpeedTest()", home_html)
+
+        # 3. speedtest.js asset targets Cloudflare global edge (zero VPS load)
+        st_resp = self.client.get("/static/js/speedtest.js")
+        self.assertEqual(st_resp.status_code, 200)
+        st_body = (b"".join(st_resp.streaming_content) if st_resp.streaming else st_resp.content).decode("utf-8")
+        self.assertIn("https://speed.cloudflare.com/__down", st_body)
+        self.assertIn("https://speed.cloudflare.com/__up", st_body)
+        self.assertIn("https://speed.cloudflare.com/meta", st_body)
 
     def test_pwa_service_worker_bypasses_api_auth_admin_media_and_downloads(self):
         resp = self.client.get("/sw.js")

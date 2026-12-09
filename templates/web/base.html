@@ -48,8 +48,9 @@
     <script type="application/ld+json">{{ jsonld_schema|default:default_jsonld_schema }}</script>
     {% endblock %}
 
-    <!-- Deferred Shell + Alpine.js (Non-Render-Blocking) -->
+    <!-- Deferred Shell + Page Scripts + Alpine.js (Non-Render-Blocking) -->
     <script defer src="{% static 'js/zynbox-shell.js' %}"></script>
+    {% block head_scripts_before_alpine %}{% endblock %}
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
 
     {% block extra_head %}{% endblock %}
@@ -96,6 +97,13 @@
                         <a href="{% url 'web-downloader' %}"
                            class="px-3.5 py-2 rounded-xl transition {% if active_nav == 'downloader' %}text-white bg-white/10{% else %}text-zinc-300 hover:text-white hover:bg-white/5{% endif %}">
                             Downloader
+                        </a>
+                        <a href="{% url 'speed_test' %}"
+                           class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 {% if active_nav == 'speed_test' %}text-white bg-white/10{% else %}text-zinc-300 hover:text-white hover:bg-white/5{% endif %}">
+                            <svg class="w-4 h-4 text-cyan-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            Speed Test
                         </a>
                         <a href="{% url 'web-history' %}"
                            class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 {% if active_nav == 'history' %}text-white bg-white/10{% else %}text-zinc-300 hover:text-white hover:bg-white/5{% endif %}">
@@ -192,6 +200,7 @@
              x-transition
              class="md:hidden bg-[#13131b]/95 backdrop-blur-2xl border-t border-white/10 px-4 py-3 space-y-1">
             <a href="{% url 'web-downloader' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-200 hover:bg-white/10">Downloader</a>
+            <a href="{% url 'speed_test' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-cyan-300 hover:bg-white/10">Internet Speed Test</a>
             <a href="{% url 'web-history' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-pink-300 hover:bg-white/10">History</a>
             <a href="{% url 'web-how-to-use' %}" @click="mobileMenuOpen = false" class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-200 hover:bg-white/10">How to Use</a>
             <a href="{% url 'web-platforms' %}" @click="mobileMenuOpen = false" class="block px-3 py-2 rounded-lg text-sm font-medium text-zinc-200 hover:bg-white/10">Supported Platforms</a>
@@ -295,6 +304,7 @@
                     <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">Resources &amp; Legal</h2>
                     <ul class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                         <li><a href="{% url 'web-downloader' %}" class="hover:text-white transition">Downloader</a></li>
+                        <li><a href="{% url 'speed_test' %}" class="hover:text-white transition">Speed Test</a></li>
                         <li><a href="{% url 'web-history' %}" class="hover:text-white transition">History</a></li>
                         <li><a href="{% url 'web-how-to-use' %}" class="hover:text-white transition">How to Use</a></li>
                         <li><a href="{% url 'web-platforms' %}" class="hover:text-white transition">Platforms</a></li>

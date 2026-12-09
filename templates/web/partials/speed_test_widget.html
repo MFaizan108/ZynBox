@@ -1,0 +1,235 @@
+<!-- Reusable Ookla-Style Internet Speed Test Interactive Widget -->
+<div x-data="zynSpeedTest()" x-init="init()" class="w-full max-w-4xl mx-auto">
+    <div class="rounded-3xl glass-card p-5 sm:p-8 shadow-2xl shadow-violet-950/35 space-y-7">
+
+        <!-- Top Stage Progress Bar & Status Pill -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0"
+                      :class="running ? 'zyn-gradient animate-pulse' : (stage === 'complete' ? 'bg-emerald-400' : (stage === 'error' ? 'bg-red-400' : 'bg-zinc-500'))"></span>
+                <span class="text-xs sm:text-sm font-bold text-zinc-200" x-text="stageLabel"></span>
+            </div>
+
+            <!-- 4-Stage Stepper Pills -->
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                <span class="px-2.5 py-1 rounded-full border transition"
+                      :class="stage === 'ping' ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200' : (pingMs !== null ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : 'bg-white/5 border-white/10 text-zinc-500')">
+                    Ping
+                </span>
+                <span class="text-zinc-600">&rarr;</span>
+                <span class="px-2.5 py-1 rounded-full border transition"
+                      :class="stage === 'download' ? 'bg-pink-500/20 border-pink-400 text-pink-200' : (downloadMbps !== null && stage !== 'download' ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : 'bg-white/5 border-white/10 text-zinc-500')">
+                    Download
+                </span>
+                <span class="text-zinc-600">&rarr;</span>
+                <span class="px-2.5 py-1 rounded-full border transition"
+                      :class="stage === 'upload' ? 'bg-violet-500/20 border-violet-400 text-violet-200' : (uploadMbps !== null && stage === 'complete' ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : 'bg-white/5 border-white/10 text-zinc-500')">
+                    Upload
+                </span>
+                <span class="text-zinc-600">&rarr;</span>
+                <span class="px-2.5 py-1 rounded-full border transition"
+                      :class="stage === 'complete' ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-white/5 border-white/10 text-zinc-500'">
+                    Complete
+                </span>
+            </div>
+        </div>
+
+        <!-- Semicircular Ookla-Style Speedometer Gauge -->
+        <div class="relative flex flex-col items-center justify-center pt-2 pb-1">
+            <div class="relative w-full max-w-[360px] mx-auto">
+                <svg viewBox="0 0 320 200" class="w-full h-auto overflow-visible" role="img" aria-label="Live internet speed gauge">
+                    <defs>
+                        <linearGradient id="zynSpeedArc" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#06b6d4" />
+                            <stop offset="50%" stop-color="#ec4899" />
+                            <stop offset="100%" stop-color="#8b5cf6" />
+                        </linearGradient>
+                        <filter id="zynNeedleGlow" x="-30%" y="-30%" width="160%" height="160%">
+                            <feGaussianBlur stdDeviation="3" result="blur" />
+                            <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                    </defs>
+
+                    <!-- Background Track Semicircle (radius 120, center 160,165) -->
+                    <path d="M 40 165 A 120 120 0 0 1 280 165"
+                          fill="none"
+                          stroke="rgba(255,255,255,0.09)"
+                          stroke-width="18"
+                          stroke-linecap="round" />
+
+                    <!-- Active Neon Progress Arc -->
+                    <path d="M 40 165 A 120 120 0 0 1 280 165"
+                          fill="none"
+                          stroke="url(#zynSpeedArc)"
+                          stroke-width="18"
+                          stroke-linecap="round"
+                          stroke-dasharray="376.99"
+                          :stroke-dashoffset="arcDashOffset"
+                          filter="url(#zynNeedleGlow)" />
+
+                    <!-- Scale Labels (0, 5, 25, 100, 500, 1000 Mbps) -->
+                    <g fill="#a1a1aa" font-size="10" font-weight="700" text-anchor="middle">
+                        <text x="26" y="182">0</text>
+                        <text x="46" y="102">5</text>
+                        <text x="98" y="47">25</text>
+                        <text x="160" y="29">100</text>
+                        <text x="225" y="47">250</text>
+                        <text x="276" y="102">500</text>
+                        <text x="295" y="182">1G</text>
+                    </g>
+
+                    <!-- Animated Rotating Needle -->
+                    <g :style="`transform: rotate(${needleAngle}deg); transform-origin: 160px 165px;`"
+                       filter="url(#zynNeedleGlow)">
+                        <line x1="160" y1="165" x2="160" y2="62"
+                              stroke="#ffffff"
+                              stroke-width="3.5"
+                              stroke-linecap="round" />
+                        <circle cx="160" cy="165" r="9" fill="#ec4899" stroke="#ffffff" stroke-width="2.5" />
+                    </g>
+                </svg>
+
+                <!-- Center Interactive GO Button (Idle) or Live Speed Readout -->
+                <div class="mt-2 flex flex-col items-center justify-center">
+                    <button type="button"
+                            x-show="stage === 'idle'"
+                            @click="startTest()"
+                            class="relative group w-28 h-28 rounded-full zyn-gradient text-white font-black text-2xl tracking-wider shadow-2xl shadow-pink-500/40 hover:scale-105 active:scale-95 transition flex items-center justify-center">
+                        <span class="absolute inset-0 rounded-full zyn-gradient opacity-40 animate-ping pointer-events-none"></span>
+                        <span class="relative">GO</span>
+                    </button>
+
+                    <div x-cloak x-show="stage !== 'idle'" class="text-center space-y-1">
+                        <div class="flex items-baseline justify-center gap-1.5">
+                            <span class="text-4xl sm:text-5xl font-black text-white tabular-nums tracking-tight"
+                                  x-text="formattedGaugeValue"></span>
+                            <span class="text-sm font-bold uppercase tracking-wider text-pink-300"
+                                  x-text="activeMetricUnit"></span>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div x-show="running" class="w-48 h-1.5 rounded-full bg-white/10 overflow-hidden mx-auto mt-2">
+                            <div class="h-full zyn-gradient transition-all duration-200"
+                                 :style="`width: ${stageProgress}%`"></div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="pt-3 flex flex-wrap items-center justify-center gap-2.5">
+                            <button type="button"
+                                    x-show="running"
+                                    @click="stopTest()"
+                                    class="px-5 py-2 rounded-xl bg-white/10 hover:bg-red-500/25 border border-white/15 text-xs font-bold text-zinc-200 transition">
+                                Stop Test
+                            </button>
+                            <button type="button"
+                                    x-show="!running"
+                                    @click="startTest()"
+                                    class="px-6 py-2.5 rounded-xl zyn-gradient zyn-gradient-hover text-white text-sm font-bold shadow-lg shadow-pink-500/25 transition inline-flex items-center gap-2">
+                                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                Test Again
+                            </button>
+                            <button type="button"
+                                    x-show="stage === 'complete'"
+                                    @click="copyResults()"
+                                    class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-zinc-200 text-xs sm:text-sm font-semibold transition">
+                                Copy Results
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quality Badge after Completion -->
+        <div x-cloak x-show="qualitySummary" class="text-center">
+            <div class="inline-flex flex-col sm:flex-row items-center gap-2 px-4 py-2.5 rounded-2xl border text-xs sm:text-sm"
+                 :class="qualitySummary ? qualitySummary.badgeClass : ''">
+                <span class="font-extrabold" x-text="qualitySummary ? qualitySummary.label : ''"></span>
+                <span class="hidden sm:inline opacity-50">&middot;</span>
+                <span class="opacity-90" x-text="qualitySummary ? qualitySummary.detail : ''"></span>
+            </div>
+        </div>
+
+        <!-- Error Alert -->
+        <div x-cloak x-show="errorMsg"
+             class="p-4 rounded-2xl bg-red-500/15 border border-red-500/35 text-sm text-red-200 text-left"
+             x-text="errorMsg"></div>
+
+        <!-- 4 Live Metric Cards (Ping, Jitter, Download, Upload) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="rounded-2xl bg-[#0b0b0f]/80 border p-4 text-left transition"
+                 :class="stage === 'ping' ? 'border-cyan-400/70 ring-1 ring-cyan-400/30' : 'border-white/10'">
+                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-cyan-300">
+                    <span>Ping</span>
+                    <span>ms</span>
+                </div>
+                <p class="mt-2 text-2xl sm:text-3xl font-black text-white tabular-nums"
+                   x-text="formatMetric(pingMs, 0)"></p>
+                <p class="mt-0.5 text-[11px] text-zinc-500">Response latency</p>
+            </div>
+
+            <div class="rounded-2xl bg-[#0b0b0f]/80 border p-4 text-left transition"
+                 :class="stage === 'ping' ? 'border-violet-400/70 ring-1 ring-violet-400/30' : 'border-white/10'">
+                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-violet-300">
+                    <span>Jitter</span>
+                    <span>ms</span>
+                </div>
+                <p class="mt-2 text-2xl sm:text-3xl font-black text-white tabular-nums"
+                   x-text="formatMetric(jitterMs, 1)"></p>
+                <p class="mt-0.5 text-[11px] text-zinc-500">Ping stability</p>
+            </div>
+
+            <div class="rounded-2xl bg-[#0b0b0f]/80 border p-4 text-left transition"
+                 :class="stage === 'download' ? 'border-pink-400/70 ring-1 ring-pink-400/30' : 'border-white/10'">
+                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-pink-300">
+                    <span>Download</span>
+                    <span>Mbps</span>
+                </div>
+                <p class="mt-2 text-2xl sm:text-3xl font-black text-white tabular-nums"
+                   x-text="formatMetric(downloadMbps, 1)"></p>
+                <p class="mt-0.5 text-[11px] text-zinc-500">Multi-stream speed</p>
+            </div>
+
+            <div class="rounded-2xl bg-[#0b0b0f]/80 border p-4 text-left transition"
+                 :class="stage === 'upload' ? 'border-emerald-400/70 ring-1 ring-emerald-400/30' : 'border-white/10'">
+                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-emerald-300">
+                    <span>Upload</span>
+                    <span>Mbps</span>
+                </div>
+                <p class="mt-2 text-2xl sm:text-3xl font-black text-white tabular-nums"
+                   x-text="formatMetric(uploadMbps, 1)"></p>
+                <p class="mt-0.5 text-[11px] text-zinc-500">Multi-stream upload</p>
+            </div>
+        </div>
+
+        <!-- Client IP / ISP / Global Edge Server Info -->
+        <div class="rounded-2xl bg-white/[0.03] border border-white/10 px-4 py-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-left">
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Your IP Address</p>
+                <p class="text-zinc-200 font-semibold truncate mt-0.5" x-text="clientIp"></p>
+            </div>
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">ISP / Network</p>
+                <p class="text-zinc-200 font-semibold truncate mt-0.5" x-text="clientIsp"></p>
+            </div>
+            <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Test Server</p>
+                <p class="text-zinc-200 font-semibold truncate mt-0.5" x-text="serverLocation"></p>
+            </div>
+        </div>
+
+        {% if embedded %}
+        <div class="pt-1 text-center">
+            <a href="{% url 'speed_test' %}"
+               class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-pink-300 hover:text-white transition">
+                Open Dedicated Full-Page Internet Speed Test &amp; Speed Guide &rarr;
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>

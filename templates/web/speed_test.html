@@ -1,0 +1,210 @@
+{% extends "web/base.html" %}
+{% load static %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block meta_keywords %}{{ seo.keywords }}{% endblock %}
+
+{% block head_scripts_before_alpine %}
+<script defer src="{% static 'js/speedtest.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-14"
+     x-data="speedTestPageAds()"
+     x-init="init()">
+
+    <!-- 1. Hero + Ookla-Style Speedometer -->
+    <section class="text-center max-w-4xl mx-auto space-y-6">
+        {% if breadcrumbs %}
+        <nav aria-label="Breadcrumb" class="flex items-center justify-center flex-wrap gap-1.5 text-xs text-zinc-400">
+            {% for label, href in breadcrumbs %}
+                {% if not forloop.last %}
+                <a href="{{ href }}" class="hover:text-white transition">{{ label }}</a>
+                <span aria-hidden="true" class="text-zinc-600">/</span>
+                {% else %}
+                <span aria-current="page" class="text-zinc-200 font-medium">{{ label }}</span>
+                {% endif %}
+            {% endfor %}
+        </nav>
+        {% endif %}
+
+        <div>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-4">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                Multi-Stream Global Edge &middot; Ping &middot; Jitter &middot; Download &middot; Upload
+            </div>
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1]">
+                Internet <span class="zyn-text-gradient">Speed Test</span>
+            </h1>
+            <p class="mt-3 text-sm sm:text-base text-zinc-400 max-w-2xl mx-auto">
+                Tap <strong>GO</strong> to measure your real-time Download Mbps, Upload Mbps, Ping latency, and Jitter across Wi-Fi, 5G, cable, or fiber directly in your browser.
+            </p>
+        </div>
+
+        {% include "web/partials/speed_test_widget.html" %}
+    </section>
+
+    <!-- Dynamic Mid-Page Banner Ad Slot (downloader_mid_banner) -->
+    <section x-cloak x-show="midBanner" class="max-w-5xl mx-auto">
+        <div class="relative rounded-2xl overflow-hidden glass-card p-3 text-center">
+            <span class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
+            <div x-show="midBanner && midBanner.script_code" x-ref="midBannerScript" class="w-full flex justify-center overflow-hidden"></div>
+            <template x-if="midBanner && !midBanner.script_code && midBanner.ad_url">
+                <a :href="midBanner.click_url || '#'" target="_blank" rel="noopener noreferrer"
+                   @click="trackAd(midBanner.id, 'click')"
+                   class="block">
+                    <img :src="midBanner.ad_url" :alt="midBanner.name || 'Sponsored advertisement'" width="728" height="90" loading="lazy" decoding="async" class="mx-auto max-h-28 w-auto rounded-xl object-contain" />
+                </a>
+            </template>
+        </div>
+    </section>
+
+    <!-- 2. Recommended Speed Benchmarks -->
+    <section class="max-w-5xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+            <span class="text-xs font-bold uppercase tracking-widest text-pink-400">Speed Benchmarks</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1.5">What Internet Speed Do You Need?</h2>
+            <p class="text-sm text-zinc-400 mt-2">Compare your measured Download, Upload, and Ping scores against common everyday activities.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <article class="rounded-2xl glass-card p-5 space-y-2">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 text-xs font-bold">5 – 15 Mbps</span>
+                <h3 class="text-base font-bold text-white">Browsing &amp; HD Video</h3>
+                <p class="text-xs text-zinc-400 leading-relaxed">Great for social media, email, 1080p YouTube streaming, and standard voice calls on 1–2 devices.</p>
+            </article>
+            <article class="rounded-2xl glass-card p-5 space-y-2">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-pink-500/15 text-pink-300 text-xs font-bold">25 – 50 Mbps</span>
+                <h3 class="text-base font-bold text-white">4K Streaming &amp; WFH</h3>
+                <p class="text-xs text-zinc-400 leading-relaxed">Supports Ultra HD 4K Netflix/YouTube streams, crisp Zoom/Teams meetings, and rapid video downloads.</p>
+            </article>
+            <article class="rounded-2xl glass-card p-5 space-y-2">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-300 text-xs font-bold">100+ Mbps</span>
+                <h3 class="text-base font-bold text-white">Online Gaming &amp; Family</h3>
+                <p class="text-xs text-zinc-400 leading-relaxed">Handles multiple 4K streams simultaneously, fast game updates, and low-ping competitive matches (&lt;30 ms).</p>
+            </article>
+            <article class="rounded-2xl glass-card p-5 space-y-2">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold">250+ Mbps</span>
+                <h3 class="text-base font-bold text-white">Creators &amp; Fiber / 5G</h3>
+                <p class="text-xs text-zinc-400 leading-relaxed">Ideal for uploading large 4K videos, live streaming in 60fps, and instant cloud backups.</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- 3. Rich SEO Editorial Guide -->
+    <section class="max-w-4xl mx-auto">
+        <article class="rounded-3xl glass-card p-6 sm:p-10 space-y-6">
+            <header class="space-y-1.5">
+                <span class="text-xs font-bold uppercase tracking-widest text-violet-400">Speed Test Guide</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-white leading-tight">
+                    Understanding Download Speed, Upload Speed, Ping &amp; Jitter
+                </h2>
+            </header>
+
+            <div class="space-y-5 text-sm text-zinc-300 leading-relaxed">
+                <div class="space-y-2">
+                    <h3 class="text-base sm:text-lg font-bold text-white">How ZynBox Measures Your Real Broadband &amp; Mobile Speed</h3>
+                    <p>
+                        When you press <strong>GO</strong>, ZynBox runs a four-stage diagnostic directly between your browser and Cloudflare's nearest global edge server. First, we fire multiple rapid round-trip probes to measure your <strong>Ping</strong> (latency in milliseconds) and <strong>Jitter</strong> (variance between probes). Next, we open parallel multi-connection download streams to saturate your link accurately without artificial single-thread bottlenecks, followed by parallel multi-stream uploads to capture true upstream bandwidth.
+                    </p>
+                </div>
+
+                <div class="space-y-2">
+                    <h3 class="text-base sm:text-lg font-bold text-white">Download vs. Upload Mbps: Why Both Matter</h3>
+                    <p>
+                        <strong>Download speed</strong> controls how fast web pages, 4K movies, TikTok clips, and software updates arrive on your device. <strong>Upload speed</strong> determines how smoothly your camera transmits during Zoom or Google Meet calls, how quickly TikTok/YouTube creator videos publish, and how reliably cloud photos back up. Fiber connections typically deliver symmetrical speeds, while cable and mobile networks often provide higher download than upload bandwidth.
+                    </p>
+                </div>
+
+                <div class="space-y-2">
+                    <h3 class="text-base sm:text-lg font-bold text-white">Quick Ways to Improve Slow Wi-Fi or High Ping</h3>
+                    <p>
+                        If your result is noticeably lower than your ISP plan, connect to your router's <strong>5 GHz or Wi-Fi 6</strong> band instead of crowded 2.4 GHz, pause large cloud syncs or game downloads on other devices, move closer to your access point, or test using a wired Ethernet cable. Restarting your modem and router once a month also clears stale routing tables and often restores full speed immediately.
+                    </p>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-zinc-400">Ready to put your fast connection to use?</p>
+                <a href="{% url 'web-downloader' %}"
+                   class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl zyn-gradient zyn-gradient-hover text-white text-xs sm:text-sm font-bold shadow-lg shadow-pink-500/20 transition">
+                    Try ZynBox Video &amp; Audio Downloader &rarr;
+                </a>
+            </div>
+        </article>
+    </section>
+
+    <!-- 4. Targeted SEO FAQs (Synchronized with FAQPage JSON-LD) -->
+    {% if seo.faqs %}
+    <section id="faq" class="scroll-mt-24 max-w-4xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+            <span class="text-xs font-bold uppercase tracking-widest text-pink-400">Help &amp; Answers</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1.5">Internet Speed Test — Frequently Asked Questions</h2>
+            <p class="text-sm text-zinc-400 mt-2">Quick answers about Mbps speed testing, Ping, Jitter, and troubleshooting Wi-Fi.</p>
+        </div>
+
+        <div class="space-y-3">
+            {% for item in seo.faqs %}
+            <article class="rounded-2xl glass-card overflow-hidden">
+                <details class="group" {% if forloop.first %}open{% endif %}>
+                    <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none text-sm sm:text-base font-bold text-white hover:text-pink-300 transition">
+                        <span>{{ item.question }}</span>
+                        <svg class="w-5 h-5 text-zinc-400 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="px-5 pb-4 text-sm text-zinc-300 leading-relaxed border-t border-white/5 pt-3">
+                        {{ item.answer }}
+                    </div>
+                </details>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function speedTestPageAds() {
+        return {
+            midBanner: null,
+            init() {
+                this.loadMidBanner();
+                window.addEventListener('zynbox-auth-changed', () => this.loadMidBanner());
+            },
+            async loadMidBanner() {
+                try {
+                    const data = await window.ZynAPI.getJSON('/api/ads/?placement=banner&platform=web');
+                    const banners = data.ads || [];
+                    this.midBanner = banners.find(a => a.slot_key === 'downloader_mid_banner' || a.slot_key.includes('mid')) || null;
+                    this.$nextTick(() => {
+                        if (this.midBanner) {
+                            if (this.midBanner.script_code && this.$refs.midBannerScript) {
+                                window.ZynAPI.injectAdScript(
+                                    this.$refs.midBannerScript,
+                                    this.midBanner.script_code,
+                                    this.midBanner.slot_key || 'downloader_mid_banner'
+                                );
+                            }
+                            this.trackAd(this.midBanner.id, 'impression');
+                        }
+                    });
+                } catch {
+                    this.midBanner = null;
+                }
+            },
+            trackAd(adId, eventType) {
+                if (!adId) return;
+                fetch(`/api/ads/${adId}/track/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ event_type: eventType }),
+                }).catch(() => {});
+            },
+        };
+    }
+</script>
+{% endblock %}

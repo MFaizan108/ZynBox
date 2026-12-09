@@ -4,6 +4,89 @@ from django.shortcuts import render
 from apps.downloader.seo import HOME_SEO, PLATFORM_SEO_PAGES, build_jsonld_schema
 
 
+def speed_test_view(request):
+    """Dedicated SEO-indexed Internet Speed Test page (/speed-test/)."""
+    faqs = [
+        {
+            "question": "How accurate is the ZynBox Internet Speed Test?",
+            "answer": (
+                "ZynBox runs multi-connection parallel download, upload, ping, and jitter tests directly "
+                "from your browser against Cloudflare's global edge network, giving you accurate real-world "
+                "fiber, cable, 5G, and Wi-Fi throughput in seconds."
+            ),
+        },
+        {
+            "question": "What is a good download and upload speed in Mbps?",
+            "answer": (
+                "For smooth 4K streaming, video calls, and everyday downloads, 50–100 Mbps download and "
+                "10–25 Mbps upload are great for most households. Large families, 4K live streamers, and "
+                "cloud backups benefit from 200+ Mbps fiber or 5G connections."
+            ),
+        },
+        {
+            "question": "What do Ping and Jitter mean for gaming and video calls?",
+            "answer": (
+                "Ping measures round-trip latency in milliseconds (ms)—under 30 ms is ideal for online "
+                "gaming and crisp Zoom/Meet calls. Jitter measures how much your ping fluctuates; lower "
+                "jitter (under 10 ms) prevents lag spikes and robotic audio."
+            ),
+        },
+        {
+            "question": "Does ZynBox Speed Test work on mobile phones and Wi-Fi?",
+            "answer": (
+                "Yes. ZynBox Speed Test runs natively in Chrome, Safari, Firefox, and Edge on iPhone, "
+                "Android, Windows, and macOS with no app installation required."
+            ),
+        },
+        {
+            "question": "Why is my Wi-Fi speed slower than my ISP plan?",
+            "answer": (
+                "Distance from your router, walls, 2.4 GHz channel congestion, or background downloads on "
+                "other devices can reduce Wi-Fi speeds. Try switching to 5 GHz / Wi-Fi 6 or testing via "
+                "Ethernet to compare against your ISP's advertised speed."
+            ),
+        },
+    ]
+    seo = {
+        "title": "Free Internet Speed Test — Check Download, Upload, Ping & Jitter | ZynBox",
+        "description": (
+            "Run an instant, accurate Ookla-style Internet Speed Test in your browser. Measure real-time "
+            "Download Mbps, Upload Mbps, Ping latency, and Jitter on fiber, Wi-Fi, 4G, and 5G with ZynBox."
+        ),
+        "keywords": (
+            "internet speed test, wifi speed test, broadband speed test, ping test, jitter test, "
+            "check download upload speed mbps, 5g speed test, fiber speed test, zynbox speed test"
+        ),
+        "faqs": faqs,
+        "features": [
+            "Live Ookla-style semicircular speedometer gauge",
+            "Multi-connection parallel Download & Upload Mbps testing",
+            "Accurate Ping latency and Jitter stability measurement",
+            "Automatic client IP, ISP, and global edge server detection",
+            "Works free on desktop, iPhone, and Android browsers",
+        ],
+    }
+    breadcrumbs = [("Home", "/"), ("Internet Speed Test", "/speed-test/")]
+    return render(
+        request,
+        "web/speed_test.html",
+        {
+            "active_nav": "speed_test",
+            "page_title": "Internet Speed Test",
+            "seo": seo,
+            "breadcrumbs": breadcrumbs,
+            "jsonld_schema": build_jsonld_schema(
+                request,
+                name=seo["title"],
+                description=seo["description"],
+                faqs=faqs,
+                features=seo["features"],
+                breadcrumbs=breadcrumbs,
+            ),
+        },
+    )
+
+
 def history_view(request):
     """Download History page (/history/) visible to all visitors (auth-aware UI)."""
     return render(
