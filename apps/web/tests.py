@@ -286,6 +286,25 @@ class TechnicalSEOTests(TestCase):
         self.assertIn("createContextualFragment", js_body)
         self.assertIn("width: 728, height: 90", js_body)
         self.assertIn("width: 300, height: 250", js_body)
+        self.assertIn("isStandaloneOrMobile", js_body)
+        self.assertIn("window.location.href = url", js_body)
+        self.assertIn("window.innerWidth < 740", js_body)
+        self.assertIn("navigator.serviceWorker.register('/sw.js'", js_body)
+
+    def test_pwa_service_worker_bypasses_api_auth_admin_media_and_downloads(self):
+        resp = self.client.get("/sw.js")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("javascript", resp["Content-Type"])
+        self.assertEqual(resp.get("Service-Worker-Allowed"), "/")
+        self.assertIn("no-cache", resp.get("Cache-Control", ""))
+        sw_body = resp.content.decode("utf-8")
+        self.assertIn("zynbox-pwa-v3", sw_body)
+        self.assertIn("'/api/'", sw_body)
+        self.assertIn("'/admin/'", sw_body)
+        self.assertIn("'/accounts/'", sw_body)
+        self.assertIn("'/media/'", sw_body)
+        self.assertIn("pathLower.includes('download')", sw_body)
+        self.assertIn("request.method !== 'GET'", sw_body)
 
     def test_ad_slot_script_containers_use_x_show_refs(self):
         resp = self.client.get("/")

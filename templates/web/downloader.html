@@ -534,9 +534,14 @@
                     </template>
                 </div>
 
+                <div x-show="adGate.errorMsg"
+                     class="p-3 rounded-xl bg-red-500/15 border border-red-500/35 text-xs text-red-200 text-left"
+                     x-text="adGate.errorMsg"></div>
+
                 <div class="flex items-center justify-between gap-3">
                     <a x-show="adGate.ready"
-                       :href="adGate.fallbackDownloadUrl || adGate.downloadUrl"
+                       :href="adGate.downloadUrl || adGate.fallbackDownloadUrl"
+                       rel="noopener"
                        class="flex-1 text-center py-2.5 px-4 rounded-xl zyn-gradient zyn-gradient-hover text-white text-xs sm:text-sm font-bold shadow-lg shadow-pink-500/25">
                         Click Here If Download Didn't Start &darr;
                     </a>
@@ -588,6 +593,7 @@
                 downloadUrl: '',
                 fallbackDownloadUrl: '',
                 label: '',
+                errorMsg: '',
                 timer: null,
             },
 
@@ -769,10 +775,13 @@
                     if (data && data.download_url) {
                         this.adGate.downloadUrl = data.download_url;
                     }
-                } catch {
-                    // Gracefully fall back to /api/download/stream/?source_url=...&format_id=...
+                } catch (err) {
+                    // Gracefully fall back to /api/download/stream/?source_url=...&format_id=... while surfacing backend errors clearly
                     if (this.adGate.sessionId !== sessionId) return;
+                    const errText = (err && err.message) ? err.message : 'Download preparation failed; trying direct stream fallback.';
+                    this.adGate.errorMsg = errText;
                     this.adGate.downloadUrl = this.adGate.fallbackDownloadUrl;
+                    window.zynToast(errText, 'error');
                 } finally {
                     if (this.adGate.sessionId === sessionId) {
                         this.adGate.merging = false;
@@ -809,6 +818,7 @@
                 this.adGate.downloadUrl = fallbackUrl;
                 this.adGate.fallbackDownloadUrl = fallbackUrl;
                 this.adGate.label = label;
+                this.adGate.errorMsg = '';
 
                 // Pre-warm via yt-dlp during the 5s countdown (prevents TikTok/IG/FB 403 & removes post-countdown lag)
                 if (canPrepare) {
@@ -857,12 +867,11 @@
             },
 
             triggerFileDownload(url) {
-                const a = document.createElement('a');
-                a.href = url;
-                a.style.display = 'none';
-                document.body.appendChild(a);
-                a.click();
-                setTimeout(() => a.remove(), 500);
+                if (window.ZynAPI && typeof window.ZynAPI.triggerDownload === 'function') {
+                    window.ZynAPI.triggerDownload(url);
+                    return;
+                }
+                window.location.href = url;
             },
 
             trackAd(adId, eventType) {
@@ -917,6 +926,7 @@
                     this.result = data;
                 } catch (err) {
                     this.errorMsg = err.message || 'Unable to fetch video info. Please check the URL and try again.';
+                    window.zynToast(this.errorMsg, 'error');
                 } finally {
                     this.loading = false;
                 }

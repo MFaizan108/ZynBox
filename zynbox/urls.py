@@ -20,6 +20,16 @@ from apps.downloader.views import downloader_page_view
 from zynbox.sitemaps import StaticPagesSitemap
 
 
+def service_worker_view(request):
+    """Serve PWA Service Worker from root scope (/sw.js) with no-cache headers."""
+    sw_path = settings.BASE_DIR / "static" / "sw.js"
+    content = sw_path.read_text(encoding="utf-8") if sw_path.is_file() else ""
+    response = HttpResponse(content, content_type="application/javascript; charset=utf-8")
+    response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response["Service-Worker-Allowed"] = "/"
+    return response
+
+
 def google_site_verification_view(request):
     """Serve Google Search Console HTML verification token at site root."""
     return HttpResponse(
@@ -67,6 +77,8 @@ admin.site.index_title = "Welcome to ZynBox Video Downloader Management"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # PWA Service Worker (root scope)
+    path("sw.js", service_worker_view, name="pwa-service-worker"),
     # Technical SEO Endpoints
     path(
         "google86d4628478adf123.html",

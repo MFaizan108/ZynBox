@@ -108,6 +108,32 @@ window.ZynAPI = {
         return data;
     },
     _injectedOverlayScripts: new Set(),
+    _adResizeListenerBound: false,
+
+    isStandaloneOrMobile() {
+        const isStandalone = Boolean(
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+            window.navigator.standalone === true
+        );
+        const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|WebView|wv/i.test(navigator.userAgent || '');
+        return isStandalone || isMobileUA;
+    },
+
+    triggerDownload(url) {
+        if (!url) return;
+        if (this.isStandaloneOrMobile()) {
+            // Direct top-level navigation onto Content-Disposition: attachment reliably triggers OS download manager in Android/iOS PWAs
+            window.location.href = url;
+            return;
+        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 1000);
+    },
 
     _getDefaultAdSize(slotKey) {
         const key = String(slotKey || '').toLowerCase();
@@ -197,6 +223,53 @@ window.ZynAPI = {
         document.body.appendChild(fragment);
     },
 
+    _applyAdBannerScale(scalerEl, containerEl) {
+        if (!scalerEl) return;
+        const iframe = scalerEl.querySelector('iframe');
+        if (!iframe) return;
+
+        const nativeW = parseInt(scalerEl.dataset.adWidth || '728', 10);
+        const nativeH = parseInt(scalerEl.dataset.adHeight || '90', 10);
+        const parentW = containerEl && containerEl.clientWidth > 0
+            ? containerEl.clientWidth
+            : Math.max(240, window.innerWidth - 48);
+        const maxAvailable = window.innerWidth < 740
+            ? Math.min(parentW, Math.max(240, window.innerWidth - 48))
+            : parentW;
+
+        const scale = nativeW > maxAvailable ? Math.max(0.3, maxAvailable / nativeW) : 1;
+        const scaledW = Math.round(nativeW * scale);
+        const scaledH = Math.round(nativeH * scale);
+
+        scalerEl.style.width = `${scaledW}px`;
+        scalerEl.style.height = `${scaledH}px`;
+        iframe.style.width = `${nativeW}px`;
+        iframe.style.height = `${nativeH}px`;
+        iframe.style.maxWidth = 'none';
+        iframe.style.transformOrigin = 'top left';
+        iframe.style.transform = scale < 1 ? `scale(${scale.toFixed(4)})` : 'none';
+    },
+
+    rescaleAllAdBanners() {
+        document.querySelectorAll('.zyn-ad-scaler').forEach((scalerEl) => {
+            this._applyAdBannerScale(scalerEl, scalerEl.parentElement);
+        });
+    },
+
+    _ensureAdResizeListener() {
+        if (this._adResizeListenerBound) return;
+        this._adResizeListenerBound = true;
+        let resizeTimer = null;
+        window.addEventListener(
+            'resize',
+            () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => this.rescaleAllAdBanners(), 120);
+            },
+            { passive: true }
+        );
+    },
+
     injectAdScript(containerEl, scriptHtml, slotKey = '') {
         if (!scriptHtml) return;
         const { bannerHtml, overlayScripts } = this._splitAdScriptParts(scriptHtml);
@@ -208,7 +281,7 @@ window.ZynAPI = {
 
         if (!containerEl) return;
 
-        // 2. Banner / Interstitial atOptions & HTML slots execute inside isolated, transparent srcdoc iframes
+        // 2. Banner / Interstitial atOptions & HTML slots execute inside isolated, same-origin iframes
         if (!bannerHtml) {
             containerEl.innerHTML = '';
             delete containerEl.dataset.zynAdSig;
@@ -217,6 +290,7 @@ window.ZynAPI = {
 
         const sig = `${slotKey}::${bannerHtml}`;
         if (containerEl.dataset.zynAdSig === sig && containerEl.querySelector('iframe')) {
+            this.rescaleAllAdBanners();
             return;
         }
 
@@ -228,6 +302,14 @@ window.ZynAPI = {
             bannerHtml +
             '</body></html>';
 
+        const scaler = document.createElement('div');
+        scaler.className = 'zyn-ad-scaler';
+        scaler.dataset.adWidth = String(width);
+        scaler.dataset.adHeight = String(height);
+        scaler.style.position = 'relative';
+        scaler.style.margin = '0 auto';
+        scaler.style.overflow = 'hidden';
+
         const iframe = document.createElement('iframe');
         iframe.title = 'Sponsored Advertisement';
         iframe.width = String(width);
@@ -237,15 +319,15 @@ window.ZynAPI = {
         iframe.setAttribute('allowtransparency', 'true');
         iframe.style.border = '0';
         iframe.style.background = 'transparent';
-        iframe.style.width = `${width}px`;
-        iframe.style.height = `${height}px`;
-        iframe.style.maxWidth = '100%';
         iframe.style.display = 'block';
-        iframe.style.margin = '0 auto';
         iframe.style.overflow = 'hidden';
 
+        scaler.appendChild(iframe);
         containerEl.innerHTML = '';
-        containerEl.appendChild(iframe);
+        containerEl.appendChild(scaler);
+        this._applyAdBannerScale(scaler, containerEl);
+        this._ensureAdResizeListener();
+
         const doc = iframe.contentWindow.document;
         doc.open();
         doc.write(html);
@@ -261,6 +343,12 @@ window.zynToast = function (message, type = 'success') {
 window.zynOpenAuthModal = function (mode = 'login') {
     window.dispatchEvent(new CustomEvent('zynbox-open-auth', { detail: { mode } }));
 };
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    });
+}
 
 function zynShell() {
     return {
