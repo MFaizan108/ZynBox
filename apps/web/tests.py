@@ -2,13 +2,16 @@
 from io import StringIO
 import json
 import re
+import tempfile
 import xml.etree.ElementTree as ET
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.ads.models import AdSlot
+from apps.web.models import AppRelease
 
 
 class WebPagesAndSeedTests(TestCase):
@@ -146,9 +149,10 @@ class TechnicalSEOTests(TestCase):
             self.assertIn(full_loc, loc_priorities)
             self.assertEqual(loc_priorities[full_loc], "0.9")
 
-        for extra_path in ("/", "/speed-test/", "/how-to-use/", "/platforms/", "/dmca/", "/privacy/", "/terms/"):
+        for extra_path in ("/", "/speed-test/", "/whatsapp-status-saver/", "/how-to-use/", "/platforms/", "/dmca/", "/privacy/", "/terms/"):
             self.assertIn(f"http://testserver{extra_path}", loc_priorities)
         self.assertEqual(loc_priorities["http://testserver/speed-test/"], "0.9")
+        self.assertEqual(loc_priorities["http://testserver/whatsapp-status-saver/"], "0.9")
 
     def test_all_ten_platform_and_longtail_seo_pages_and_schemas(self):
         longtail_paths = {p for p, _ in self.LONGTAIL_PLATFORM_CASES}
@@ -367,5 +371,63 @@ class TechnicalSEOTests(TestCase):
         self.assertIn('x-show="bottomBanner && bottomBanner.script_code" x-ref="bottomBannerScript"', html)
         self.assertIn('x-show="midBanner && midBanner.script_code" x-ref="midBannerScript"', html)
         self.assertIn('x-show="gateAd && gateAd.script_code" x-ref="downloadGateScript"', html)
+
+    def test_download_app_cta_and_whatsapp_status_saver_funnel(self):
+        # 1. Homepage contains prominent Download App (Android APK) CTAs & WhatsApp Status Saver card
+        home_resp = self.client.get("/")
+        self.assertEqual(home_resp.status_code, 200)
+        home_html = home_resp.content.decode("utf-8")
+        self.assertIn('href="/download-app/"', home_html)
+        self.assertIn("Download App", home_html)
+        self.assertIn("Android APK", home_html)
+        self.assertIn('href="/whatsapp-status-saver/"', home_html)
+        self.assertIn("WhatsApp Status Saver", home_html)
+
+        # 2. Dedicated SEO-indexed /whatsapp-status-saver/ page
+        wa_resp = self.client.get(reverse("whatsapp_status_saver"))
+        self.assertEqual(wa_resp.status_code, 200)
+        wa_html = wa_resp.content.decode("utf-8")
+        self.assertEqual(len(re.findall(r"<h1\b", wa_html)), 1)
+        self.assertIn(
+            '<link rel="canonical" href="http://testserver/whatsapp-status-saver/" />',
+            wa_html,
+        )
+        self.assertIn(
+            "Download and install our ZynBox Android App for WhatsApp &amp; WhatsApp Business Status Download",
+            wa_html,
+        )
+        self.assertIn("Download App (APK)", wa_html)
+        self.assertIn('href="/download-app/"', wa_html)
+        self.assertIn('data-ad-wrapper="mid"', wa_html)
+
+        graph = self._extract_jsonld_graph(wa_html, "/whatsapp-status-saver/")
+        graph_types = {entry["@type"] for entry in graph}
+        self.assertIn("WebApplication", graph_types)
+        self.assertIn("FAQPage", graph_types)
+        self.assertIn("BreadcrumbList", graph_types)
+
+        # 3. /download-app/ serves active AppRelease APK directly & increments downloads_count
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                apk_bytes = b"PK\x03\x04zynbox-test-apk-payload"
+                release = AppRelease.objects.create(
+                    version="1.0.0",
+                    apk_file=SimpleUploadedFile(
+                        "ZynBox-v1.0.0.apk",
+                        apk_bytes,
+                        content_type="application/vnd.android.package-archive",
+                    ),
+                    is_active=True,
+                )
+                dl_resp = self.client.get(reverse("download_app"))
+                self.assertEqual(dl_resp.status_code, 200)
+                self.assertEqual(dl_resp["Content-Type"], "application/vnd.android.package-archive")
+                self.assertIn('filename="ZynBox-v1.0.0.apk"', dl_resp["Content-Disposition"])
+                body = b"".join(dl_resp.streaming_content) if dl_resp.streaming else dl_resp.content
+                self.assertEqual(body, apk_bytes)
+                dl_resp.close()
+
+                release.refresh_from_db()
+                self.assertEqual(release.downloads_count, 1)
 
 

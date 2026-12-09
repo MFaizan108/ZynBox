@@ -330,7 +330,7 @@ window.ZynAPI = {
             '      <p class="text-[11px] text-zinc-300 truncate">1-Tap HD Video Downloads, WhatsApp Status Saver &amp; Speed Test.</p>' +
             '    </div>' +
             '  </div>' +
-            '  <a href="/speed-test/" class="shrink-0 px-3.5 py-1.5 rounded-lg zyn-gradient text-white text-xs font-bold shadow hover:opacity-95 transition">Explore ZynBox &rarr;</a>' +
+            '  <a href="/download-app/" class="shrink-0 px-3.5 py-1.5 rounded-lg zyn-app-cta text-white text-xs font-bold shadow hover:opacity-95 transition">Download APK &rarr;</a>' +
             '</div>';
     },
 

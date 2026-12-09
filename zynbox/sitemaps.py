@@ -12,6 +12,7 @@ class StaticPagesSitemap(Sitemap):
     _ROUTES: tuple[tuple[str, float], ...] = (
         ("web-downloader", 1.0),
         ("speed_test", 0.9),
+        ("whatsapp_status_saver", 0.9),
         # 5 Core Platform Landing Pages
         ("seo-tiktok-downloader", 0.9),
         ("seo-instagram-downloader", 0.9),

@@ -1,7 +1,134 @@
-"""Views for ZynBox Download History, SEO Guides, Supported Platforms, and Legal pages."""
+"""Views for ZynBox Download History, App Download, WhatsApp Status Funnel, SEO Guides, and Legal pages."""
+from django.db.models import F
+from django.http import FileResponse
 from django.shortcuts import render
 
 from apps.downloader.seo import HOME_SEO, PLATFORM_SEO_PAGES, build_jsonld_schema
+from .models import AppRelease
+
+
+def _get_active_app_release():
+    """Return the latest active AppRelease whose APK file exists on storage, or None."""
+    release = AppRelease.objects.filter(is_active=True).order_by("-created_at", "-id").first()
+    if not release or not release.apk_file:
+        return None
+    try:
+        if release.apk_file.storage.exists(release.apk_file.name):
+            return release
+    except Exception:
+        return None
+    return None
+
+
+def download_app_view(request):
+    """Serve the active ZynBox Android APK directly as an attachment (/download-app/)."""
+    release = _get_active_app_release()
+    if release is not None:
+        if request.method == "GET":
+            AppRelease.objects.filter(pk=release.pk).update(
+                downloads_count=F("downloads_count") + 1
+            )
+        file_handle = release.apk_file.open("rb")
+        response = FileResponse(
+            file_handle,
+            as_attachment=True,
+            filename=release.download_filename,
+            content_type="application/vnd.android.package-archive",
+        )
+        try:
+            response["Content-Length"] = str(release.apk_file.size)
+        except Exception:
+            pass
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Cache-Control"] = "no-store"
+        return response
+
+    return whatsapp_status_saver_view(request, apk_pending=True)
+
+
+def whatsapp_status_saver_view(request, apk_pending: bool = False):
+    """Dedicated SEO-indexed WhatsApp & WhatsApp Business Status Saver Android app funnel page."""
+    active_release = None if apk_pending else _get_active_app_release()
+    faqs = [
+        {
+            "question": "Why do I need the ZynBox Android App to save WhatsApp Statuses?",
+            "answer": (
+                "WhatsApp and WhatsApp Business store viewed statuses privately inside your phone's local storage, "
+                "which web browsers cannot access for security reasons. The official ZynBox Android App uses Android's "
+                "Storage Access Framework (SAF) so you can view and save HD photo and video statuses directly to your gallery."
+            ),
+        },
+        {
+            "question": "Does ZynBox work with both WhatsApp and WhatsApp Business?",
+            "answer": (
+                "Yes. ZynBox includes separate one-tap tabs for standard WhatsApp and WhatsApp Business so you can "
+                "browse, preview, share, and save statuses from either account seamlessly."
+            ),
+        },
+        {
+            "question": "Is ZynBox Status Saver compatible with Android 11, 12, 13, 14, and 15?",
+            "answer": (
+                "Yes. ZynBox uses Android's official Scoped Storage / Storage Access Framework (SAF) folder picker to "
+                "safely read the WhatsApp .Statuses directory without requiring root access."
+            ),
+        },
+        {
+            "question": "How do I install the ZynBox Android APK safely?",
+            "answer": (
+                "Tap the Download App (APK) button on this page to download ZynBox-v1.0.0.apk, open the downloaded file "
+                "from your notification shade or Downloads app, allow 'Install unknown apps' for your browser if prompted, "
+                "and tap Install."
+            ),
+        },
+        {
+            "question": "What other features are included inside the ZynBox Android App?",
+            "answer": (
+                "In addition to WhatsApp & WhatsApp Business Status Saver, the ZynBox Android App includes our full "
+                "Social Media Video & Audio Downloader (TikTok No-Watermark, Instagram Reels, YouTube, Facebook, X/Twitter), "
+                "an Ookla-style Internet Speed Test, and an offline Saved Downloads media player."
+            ),
+        },
+    ]
+    seo = {
+        "title": "WhatsApp & WhatsApp Business Status Saver — Download ZynBox Android App",
+        "description": (
+            "Download and install our ZynBox Android App for WhatsApp & WhatsApp Business Status Download. "
+            "Save HD photo and video statuses directly to your gallery on Android 11–15."
+        ),
+        "keywords": (
+            "whatsapp status saver, whatsapp business status downloader, whatsapp status download app, "
+            "save whatsapp video status android apk, zynbox android app"
+        ),
+        "faqs": faqs,
+        "features": [
+            "WhatsApp & WhatsApp Business HD photo and video status saver",
+            "Full Android 11, 12, 13, 14, and 15 SAF Scoped Storage compatibility",
+            "Built-in Social Media Video & Audio Downloader (TikTok, Instagram, YouTube, FB, X)",
+            "Built-in Ookla-style Internet Speed Test (Ping, Jitter, Download & Upload Mbps)",
+            "Offline Saved Downloads manager and built-in HD video player",
+        ],
+    }
+    breadcrumbs = [("Home", "/"), ("WhatsApp Status Saver", "/whatsapp-status-saver/")]
+    return render(
+        request,
+        "web/whatsapp_status.html",
+        {
+            "active_nav": "whatsapp_status",
+            "page_title": "WhatsApp Status Saver",
+            "active_release": active_release,
+            "apk_pending": apk_pending,
+            "seo": seo,
+            "breadcrumbs": breadcrumbs,
+            "jsonld_schema": build_jsonld_schema(
+                request,
+                name=seo["title"],
+                description=seo["description"],
+                faqs=faqs,
+                features=seo["features"],
+                breadcrumbs=breadcrumbs,
+            ),
+        },
+    )
 
 
 def speed_test_view(request):

@@ -1,0 +1,243 @@
+{% extends "web/base.html" %}
+{% load static %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description }}{% endblock %}
+{% block meta_keywords %}{{ seo.keywords }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-14"
+     x-data="whatsappPageAds()"
+     x-init="init()">
+
+    <!-- 1. Hero App-Install Funnel Section -->
+    <section class="text-center max-w-4xl mx-auto space-y-6">
+        {% if breadcrumbs %}
+        <nav aria-label="Breadcrumb" class="flex items-center justify-center flex-wrap gap-1.5 text-xs text-zinc-400">
+            {% for label, href in breadcrumbs %}
+                {% if not forloop.last %}
+                <a href="{{ href }}" class="hover:text-white transition">{{ label }}</a>
+                <span aria-hidden="true" class="text-zinc-600">/</span>
+                {% else %}
+                <span aria-current="page" class="text-zinc-200 font-medium">{{ label }}</span>
+                {% endif %}
+            {% endfor %}
+        </nav>
+        {% endif %}
+
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Official ZynBox Android App &middot; Android 11&ndash;15 Ready
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1]">
+            WhatsApp &amp; WhatsApp Business <span class="zyn-text-gradient">Status Saver</span>
+        </h1>
+
+        <!-- Highlighted Core Message & Direct APK CTA Card -->
+        <div class="rounded-3xl glass-card p-6 sm:p-10 border border-emerald-400/35 shadow-2xl shadow-emerald-950/35 space-y-6">
+            <div class="mx-auto w-16 h-16 rounded-2xl zyn-app-cta flex items-center justify-center shadow-xl shadow-emerald-500/30">
+                <svg class="w-9 h-9 text-white" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                </svg>
+            </div>
+
+            <p class="text-xl sm:text-2xl font-extrabold text-white leading-snug max-w-2xl mx-auto">
+                Download and install our ZynBox Android App for WhatsApp &amp; WhatsApp Business Status Download
+            </p>
+
+            <p class="text-sm sm:text-base text-zinc-300 max-w-2xl mx-auto leading-relaxed">
+                Because WhatsApp stores viewed statuses locally on your phone, web browsers cannot access them directly. Install the lightweight ZynBox Android App to save HD photo and video statuses in 1 tap &mdash; plus enjoy our built-in Social Video Downloader and Ookla-style Internet Speed Test.
+            </p>
+
+            {% if apk_pending %}
+            <div class="max-w-lg mx-auto p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium">
+                The latest Android APK build is currently being uploaded. Please check back in a moment.
+            </div>
+            {% endif %}
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                <a href="{% url 'download_app' %}"
+                   class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl zyn-app-cta text-white font-extrabold text-base shadow-xl shadow-emerald-500/30 transition">
+                    <svg class="w-5 h-5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+                    </svg>
+                    <span>Download App (APK)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-black/25 border border-white/25 text-[11px] font-bold uppercase tracking-wider">
+                        {% if active_release %}v{{ active_release.version }}{% if active_release.file_size_label %} &middot; {{ active_release.file_size_label }}{% endif %}{% else %}Android APK{% endif %}
+                    </span>
+                </a>
+                <a href="{% url 'web-downloader' %}"
+                   class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-sm transition">
+                    Back to Web Downloader
+                </a>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-400 pt-2">
+                <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>100% Free &amp; No Login Required</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>Android 11 / 12 / 13 / 14 / 15 SAF</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span>WhatsApp + WhatsApp Business</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dynamic Mid-Page Banner Ad Slot (downloader_mid_banner) -->
+    <section x-cloak x-show="midBanner" data-ad-wrapper="mid" class="max-w-5xl mx-auto">
+        <div class="relative rounded-2xl overflow-hidden glass-card p-3 text-center">
+            <span data-ad-label class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
+            <div x-show="midBanner && midBanner.script_code" x-ref="midBannerScript" class="w-full flex justify-center overflow-hidden"></div>
+            <template x-if="midBanner && !midBanner.script_code && midBanner.ad_url">
+                <a :href="midBanner.click_url || '#'" target="_blank" rel="noopener noreferrer"
+                   @click="trackAd(midBanner.id, 'click')"
+                   class="block">
+                    <img :src="midBanner.ad_url" :alt="midBanner.name || 'Sponsored advertisement'" width="728" height="90" loading="lazy" decoding="async" class="mx-auto max-h-28 w-auto rounded-xl object-contain" />
+                </a>
+            </template>
+        </div>
+    </section>
+
+    <!-- 2. Quick 3-Step Android APK Install Instructions -->
+    <section id="how-to-install" class="scroll-mt-24">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+            <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Quick Setup</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1.5">How to Install &amp; Save WhatsApp Statuses</h2>
+            <p class="text-sm text-zinc-400 mt-2">Takes less than 30 seconds on any modern Android phone.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <article class="rounded-2xl glass-card p-6 hover:border-emerald-500/40 transition">
+                <div class="w-11 h-11 rounded-xl zyn-app-cta flex items-center justify-center text-white font-black text-lg shadow-lg shadow-emerald-500/20">
+                    1
+                </div>
+                <h3 class="mt-4 text-lg font-bold text-white">Download the ZynBox APK</h3>
+                <p class="mt-2 text-sm text-zinc-400 leading-relaxed">
+                    Tap the <strong>Download App (APK)</strong> button above to save <code class="text-emerald-300">ZynBox-v1.0.0.apk</code> directly to your Android phone.
+                </p>
+            </article>
+
+            <article class="rounded-2xl glass-card p-6 hover:border-emerald-500/40 transition">
+                <div class="w-11 h-11 rounded-xl zyn-app-cta flex items-center justify-center text-white font-black text-lg shadow-lg shadow-emerald-500/20">
+                    2
+                </div>
+                <h3 class="mt-4 text-lg font-bold text-white">Allow &amp; Install APK</h3>
+                <p class="mt-2 text-sm text-zinc-400 leading-relaxed">
+                    Open the downloaded APK from your browser notifications. If Android asks, toggle <strong>Allow from this source</strong> and tap <strong>Install</strong>.
+                </p>
+            </article>
+
+            <article class="rounded-2xl glass-card p-6 hover:border-emerald-500/40 transition">
+                <div class="w-11 h-11 rounded-xl zyn-app-cta flex items-center justify-center text-white font-black text-lg shadow-lg shadow-emerald-500/20">
+                    3
+                </div>
+                <h3 class="mt-4 text-lg font-bold text-white">Save Statuses in 1 Tap</h3>
+                <p class="mt-2 text-sm text-zinc-400 leading-relaxed">
+                    View statuses in WhatsApp or WhatsApp Business, open ZynBox &rarr; <strong>Status Saver</strong>, tap <strong>Use This Folder</strong> once, and save HD photos or videos straight to your gallery.
+                </p>
+            </article>
+        </div>
+    </section>
+
+    <!-- 3. All-in-One Features Inside the ZynBox Android App -->
+    <section class="max-w-5xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+            <span class="text-xs font-bold uppercase tracking-widest text-violet-400">4-in-1 Android Utility</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1.5">Everything Built Into ZynBox for Android</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <article class="rounded-2xl glass-card p-5 space-y-2 border-emerald-500/25">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold">Status Saver</span>
+                <h3 class="text-base font-bold text-white">WhatsApp &amp; Business</h3>
+                <p class="text-xs text-zinc-400 leading-relaxed">Preview, repost, and save HD photo and video statuses from both WhatsApp and WhatsApp Business.</p>
+            </article>
+            <article class="rounded-2xl glass-card p-5 space-y-2">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-pink-500/15 text-pink-300 text-xs font-bold">Downloader</span>
+                <h3 class="text-base font-bold text-white">All Social Platforms</h3>
+                <p class="text-xs text-zinc-400 leading-relaxed">Download TikTok without watermark, Instagram Reels, YouTube 1080p/MP3, Facebook, and X videos.</p>
+            </article>
+            <article class="rounded-2xl glass-card p-5 space-y-2">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 text-xs font-bold">Speed Test</span>
+                <h3 class="text-base font-bold text-white">Ookla-Style Gauge</h3>
+                <p class="text-xs text-zinc-400 leading-relaxed">Test your Wi-Fi, 4G, and 5G Ping, Jitter, Download Mbps, and Upload Mbps anytime in one tap.</p>
+            </article>
+            <article class="rounded-2xl glass-card p-5 space-y-2">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-300 text-xs font-bold">Offline Player</span>
+                <h3 class="text-base font-bold text-white">Saved Media Manager</h3>
+                <p class="text-xs text-zinc-400 leading-relaxed">Watch saved HD videos offline, share clips instantly, and organize your downloads in one gallery.</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- 4. Targeted SEO FAQs (Synchronized with FAQPage JSON-LD) -->
+    {% if seo.faqs %}
+    <section id="faq" class="scroll-mt-24 max-w-4xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+            <span class="text-xs font-bold uppercase tracking-widest text-pink-400">Help &amp; Answers</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1.5">WhatsApp Status Saver — Frequently Asked Questions</h2>
+            <p class="text-sm text-zinc-400 mt-2">Quick answers about installing ZynBox APK and saving WhatsApp &amp; WhatsApp Business statuses.</p>
+        </div>
+
+        <div class="space-y-3">
+            {% for item in seo.faqs %}
+            <article class="rounded-2xl glass-card overflow-hidden">
+                <details class="group" {% if forloop.first %}open{% endif %}>
+                    <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none text-sm sm:text-base font-bold text-white hover:text-emerald-300 transition">
+                        <span>{{ item.question }}</span>
+                        <svg class="w-5 h-5 text-zinc-400 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="px-5 pb-4 text-sm text-zinc-300 leading-relaxed border-t border-white/5 pt-3">
+                        {{ item.answer }}
+                    </div>
+                </details>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function whatsappPageAds() {
+        return {
+            midBanner: null,
+            init() {
+                this.loadMidBanner();
+                window.addEventListener('zynbox-auth-changed', () => this.loadMidBanner());
+            },
+            async loadMidBanner() {
+                try {
+                    const data = await window.ZynAPI.getJSON('/api/ads/?placement=banner&platform=web');
+                    const banners = data.ads || [];
+                    this.midBanner = banners.find(a => a.slot_key === 'downloader_mid_banner' || a.slot_key.includes('mid')) || null;
+                    this.$nextTick(() => {
+                        if (this.midBanner) {
+                            if (this.midBanner.script_code && this.$refs.midBannerScript) {
+                                window.ZynAPI.injectAdScript(
+                                    this.$refs.midBannerScript,
+                                    this.midBanner.script_code,
+                                    this.midBanner.slot_key || 'downloader_mid_banner'
+                                );
+                            }
+                            this.trackAd(this.midBanner.id, 'impression');
+                        }
+                    });
+                } catch {
+                    this.midBanner = null;
+                }
+            },
+            trackAd(adId, eventType) {
+                if (!adId) return;
+                fetch(`/api/ads/${adId}/track/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ event_type: eventType }),
+                }).catch(() => {});
+            },
+        };
+    }
+</script>
+{% endblock %}

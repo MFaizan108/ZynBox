@@ -1,17 +1,21 @@
-"""URL routes for ZynBox web pages (Speed Test, History, How to Use, Platforms, Privacy, DMCA, Terms)."""
+"""URL routes for ZynBox web pages (App Download, WhatsApp Status Saver, Speed Test, History, Guides, Legal)."""
 from django.urls import path
 
 from .views import (
     dmca_view,
+    download_app_view,
     history_view,
     how_to_use_view,
     platforms_view,
     privacy_view,
     speed_test_view,
     terms_view,
+    whatsapp_status_saver_view,
 )
 
 urlpatterns = [
+    path("download-app/", download_app_view, name="download_app"),
+    path("whatsapp-status-saver/", whatsapp_status_saver_view, name="whatsapp_status_saver"),
     path("speed-test/", speed_test_view, name="speed_test"),
     path("history/", history_view, name="web-history"),
     path("how-to-use/", how_to_use_view, name="web-how-to-use"),

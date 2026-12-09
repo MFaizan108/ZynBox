@@ -37,6 +37,18 @@ body {
   background: linear-gradient(135deg, #06b6d4 0%, #10b981 100%);
 }
 
+.zyn-app-cta {
+  background: linear-gradient(135deg, #10b981 0%, #059669 52%, #06b6d4 100%);
+  border: 1px solid rgba(110, 231, 183, 0.72);
+  box-shadow: 0 10px 26px -8px rgba(16, 185, 129, 0.65);
+}
+
+.zyn-app-cta:hover {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 52%, #22d3ee 100%);
+  border-color: #a7f3d0;
+  transform: translateY(-1px);
+}
+
 .tool-card-downloader {
   background: linear-gradient(135deg, rgba(217, 70, 239, 0.30) 0%, rgba(139, 92, 246, 0.30) 100%);
   border: 2px solid rgba(240, 171, 252, 0.70);
