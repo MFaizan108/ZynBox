@@ -109,6 +109,8 @@ window.ZynAPI = {
     },
     _injectedOverlayScripts: new Set(),
     _adResizeListenerBound: false,
+    _adSlotQueue: [],
+    _adQueueRunning: false,
 
     isStandaloneOrMobile() {
         const isStandalone = Boolean(
@@ -225,16 +227,17 @@ window.ZynAPI = {
 
     _applyAdBannerScale(scalerEl, containerEl) {
         if (!scalerEl) return;
-        const iframe = scalerEl.querySelector('iframe');
-        if (!iframe) return;
+        const stageEl = scalerEl.querySelector('.zyn-ad-stage');
+        if (!stageEl) return;
 
         const nativeW = parseInt(scalerEl.dataset.adWidth || '728', 10) || 728;
         const nativeH = parseInt(scalerEl.dataset.adHeight || '90', 10) || 90;
-        const fallbackWidth = Math.max(280, (window.innerWidth || 360) - 32);
+        const viewportW = window.innerWidth || 360;
+        const fallbackWidth = Math.max(280, viewportW - 32);
         const rawParentW = containerEl ? containerEl.clientWidth : 0;
         let availableWidth = rawParentW > 0 ? rawParentW : fallbackWidth;
 
-        if ((window.innerWidth || 360) < 740) {
+        if (viewportW < 768) {
             availableWidth = Math.min(availableWidth, fallbackWidth);
         }
         if (!Number.isFinite(availableWidth) || availableWidth <= 0) {
@@ -247,11 +250,11 @@ window.ZynAPI = {
 
         scalerEl.style.width = `${scaledW}px`;
         scalerEl.style.height = `${scaledH}px`;
-        iframe.style.width = `${nativeW}px`;
-        iframe.style.height = `${nativeH}px`;
-        iframe.style.maxWidth = 'none';
-        iframe.style.transformOrigin = 'top left';
-        iframe.style.transform = scale < 1 ? `scale(${scale.toFixed(4)})` : 'none';
+        stageEl.style.width = `${nativeW}px`;
+        stageEl.style.height = `${nativeH}px`;
+        stageEl.style.maxWidth = 'none';
+        stageEl.style.transformOrigin = 'top left';
+        stageEl.style.transform = scale < 1 ? `scale(${scale.toFixed(4)})` : 'none';
     },
 
     rescaleAllAdBanners() {
@@ -274,6 +277,33 @@ window.ZynAPI = {
         );
     },
 
+    _enqueueAdSlot(taskFn) {
+        this._adSlotQueue.push(taskFn);
+        if (!this._adQueueRunning) {
+            this._drainAdSlotQueue();
+        }
+    },
+
+    _drainAdSlotQueue() {
+        if (this._adSlotQueue.length === 0) {
+            this._adQueueRunning = false;
+            return;
+        }
+        this._adQueueRunning = true;
+        const nextTask = this._adSlotQueue.shift();
+        let finished = false;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            setTimeout(() => this._drainAdSlotQueue(), 60);
+        };
+        try {
+            nextTask(finish);
+        } catch {
+            finish();
+        }
+    },
+
     injectAdScript(containerEl, scriptHtml, slotKey = '') {
         if (!scriptHtml) return;
         const { bannerHtml, overlayScripts } = this._splitAdScriptParts(scriptHtml);
@@ -285,7 +315,7 @@ window.ZynAPI = {
 
         if (!containerEl) return;
 
-        // 2. Banner / Interstitial atOptions & HTML slots execute inside isolated, same-origin iframes
+        // 2. Banner / Interstitial atOptions & HTML slots execute directly in page DOM (real origin & referrer)
         if (!bannerHtml) {
             containerEl.innerHTML = '';
             delete containerEl.dataset.zynAdSig;
@@ -293,16 +323,12 @@ window.ZynAPI = {
         }
 
         const sig = `${slotKey}::${bannerHtml}`;
-        if (containerEl.dataset.zynAdSig === sig && containerEl.querySelector('iframe')) {
+        if (containerEl.dataset.zynAdSig === sig && containerEl.querySelector('.zyn-ad-stage')) {
             this.rescaleAllAdBanners();
             return;
         }
 
         const { width, height } = this._parseAdDimensions(bannerHtml, slotKey);
-        const baseHtml =
-            '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-            '<style>html,body{margin:0;padding:0;background:transparent;display:flex;justify-content:center;align-items:center;overflow:hidden;}</style>' +
-            '</head><body></body></html>';
 
         const scaler = document.createElement('div');
         scaler.className = 'zyn-ad-scaler';
@@ -312,77 +338,112 @@ window.ZynAPI = {
         scaler.style.margin = '0 auto';
         scaler.style.overflow = 'hidden';
 
-        const iframe = document.createElement('iframe');
-        iframe.title = 'Sponsored Advertisement';
-        iframe.width = String(width);
-        iframe.height = String(height);
-        iframe.frameBorder = '0';
-        iframe.scrolling = 'no';
-        iframe.setAttribute('allowtransparency', 'true');
-        iframe.style.border = '0';
-        iframe.style.background = 'transparent';
-        iframe.style.display = 'block';
-        iframe.style.overflow = 'hidden';
+        const stage = document.createElement('div');
+        stage.className = 'zyn-ad-stage';
+        stage.style.display = 'flex';
+        stage.style.justifyContent = 'center';
+        stage.style.alignItems = 'center';
+        stage.style.background = 'transparent';
+        stage.style.overflow = 'hidden';
 
-        scaler.appendChild(iframe);
+        scaler.appendChild(stage);
         containerEl.innerHTML = '';
         containerEl.appendChild(scaler);
+        containerEl.dataset.zynAdSig = sig;
         this._applyAdBannerScale(scaler, containerEl);
         this._ensureAdResizeListener();
         if (typeof requestAnimationFrame === 'function') {
             requestAnimationFrame(() => this._applyAdBannerScale(scaler, containerEl));
         }
 
-        const doc = iframe.contentWindow.document;
-        doc.open();
-        doc.write(baseHtml);
-        doc.close();
-
-        // Parse bannerHtml and programmatically execute inline atOptions scripts before external invoke.js scripts
-        const parser = new DOMParser();
-        const parsed = parser.parseFromString(bannerHtml, 'text/html');
-        const parsedNodes = [
-            ...Array.from(parsed.head ? parsed.head.childNodes : []),
-            ...Array.from(parsed.body ? parsed.body.childNodes : []),
-        ];
-
-        const inlineScripts = [];
-        const externalScripts = [];
-
-        for (const node of parsedNodes) {
-            if (node.nodeType === Node.ELEMENT_NODE && node.tagName.toUpperCase() === 'SCRIPT') {
-                const src = node.getAttribute('src');
-                if (src) {
-                    externalScripts.push(node);
-                } else if ((node.textContent || '').trim()) {
-                    inlineScripts.push(node);
-                }
-            } else if (node.nodeType === Node.ELEMENT_NODE || (node.nodeType === Node.TEXT_NODE && (node.textContent || '').trim())) {
-                doc.body.appendChild(doc.importNode(node, true));
+        // Queue sequential execution so each slot sets window.atOptions right before its invoke.js loads
+        this._enqueueAdSlot((done) => {
+            if (!stage.isConnected || containerEl.dataset.zynAdSig !== sig) {
+                done();
+                return;
             }
-        }
 
-        for (const inlineNode of inlineScripts) {
-            const s1 = doc.createElement('script');
-            s1.type = inlineNode.getAttribute('type') || 'text/javascript';
-            s1.text = inlineNode.textContent || '';
-            doc.body.appendChild(s1);
-        }
+            const parser = new DOMParser();
+            const parsed = parser.parseFromString(bannerHtml, 'text/html');
+            const parsedNodes = [
+                ...Array.from(parsed.head ? parsed.head.childNodes : []),
+                ...Array.from(parsed.body ? parsed.body.childNodes : []),
+            ];
 
-        for (const extNode of externalScripts) {
-            const s2 = doc.createElement('script');
-            s2.type = extNode.getAttribute('type') || 'text/javascript';
-            s2.async = false;
-            for (const attr of Array.from(extNode.attributes)) {
-                if (attr.name !== 'src' && attr.name !== 'type' && attr.name !== 'async') {
-                    s2.setAttribute(attr.name, attr.value);
+            const inlineScripts = [];
+            const externalScripts = [];
+
+            for (const node of parsedNodes) {
+                if (node.nodeType === Node.ELEMENT_NODE && node.tagName.toUpperCase() === 'SCRIPT') {
+                    const src = node.getAttribute('src');
+                    if (src) {
+                        externalScripts.push(node);
+                    } else if ((node.textContent || '').trim()) {
+                        inlineScripts.push(node);
+                    }
+                } else if (
+                    node.nodeType === Node.ELEMENT_NODE ||
+                    (node.nodeType === Node.TEXT_NODE && (node.textContent || '').trim())
+                ) {
+                    stage.appendChild(document.importNode(node, true));
                 }
             }
-            s2.src = extNode.getAttribute('src');
-            doc.body.appendChild(s2);
-        }
 
-        containerEl.dataset.zynAdSig = sig;
+            // Execute inline atOptions config immediately in the main window
+            for (const inlineNode of inlineScripts) {
+                const s1 = document.createElement('script');
+                s1.type = inlineNode.getAttribute('type') || 'text/javascript';
+                s1.text = inlineNode.textContent || '';
+                stage.appendChild(s1);
+            }
+
+            if (externalScripts.length === 0) {
+                this._applyAdBannerScale(scaler, containerEl);
+                done();
+                return;
+            }
+
+            let idx = 0;
+            const loadNextExternal = () => {
+                if (idx >= externalScripts.length || !stage.isConnected) {
+                    this._applyAdBannerScale(scaler, containerEl);
+                    done();
+                    return;
+                }
+                const extNode = externalScripts[idx++];
+                const s2 = document.createElement('script');
+                s2.type = extNode.getAttribute('type') || 'text/javascript';
+                s2.async = false;
+                for (const attr of Array.from(extNode.attributes)) {
+                    if (attr.name !== 'src' && attr.name !== 'type' && attr.name !== 'async') {
+                        s2.setAttribute(attr.name, attr.value);
+                    }
+                }
+                let settled = false;
+                const safetyTimer = setTimeout(() => {
+                    if (settled) return;
+                    settled = true;
+                    loadNextExternal();
+                }, 4000);
+                s2.onload = () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(safetyTimer);
+                    this._applyAdBannerScale(scaler, containerEl);
+                    loadNextExternal();
+                };
+                s2.onerror = () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(safetyTimer);
+                    loadNextExternal();
+                };
+                s2.src = extNode.getAttribute('src');
+                stage.appendChild(s2);
+            };
+
+            loadNextExternal();
+        });
     },
 };
 
