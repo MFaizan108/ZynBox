@@ -20,6 +20,14 @@ from apps.downloader.views import downloader_page_view
 from zynbox.sitemaps import StaticPagesSitemap
 
 
+def google_site_verification_view(request):
+    """Serve Google Search Console HTML verification token at site root."""
+    return HttpResponse(
+        "google-site-verification: google86d4628478adf123.html",
+        content_type="text/html; charset=utf-8",
+    )
+
+
 def robots_txt_view(request):
     """Serve clean Technical SEO robots.txt with dynamic Sitemap host URL."""
     lines = [
@@ -60,6 +68,11 @@ admin.site.index_title = "Welcome to ZynBox Video Downloader Management"
 urlpatterns = [
     path("admin/", admin.site.urls),
     # Technical SEO Endpoints
+    path(
+        "google86d4628478adf123.html",
+        google_site_verification_view,
+        name="google-site-verification",
+    ),
     path("robots.txt", robots_txt_view, name="robots-txt"),
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="django.contrib.sitemaps.views.sitemap"),
     # Health check

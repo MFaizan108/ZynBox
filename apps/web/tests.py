@@ -100,6 +100,15 @@ class TechnicalSEOTests(TestCase):
         self.assertEqual(ld_data["@context"], "https://schema.org")
         return ld_data["@graph"]
 
+    def test_google_site_verification_endpoint(self):
+        resp = self.client.get("/google86d4628478adf123.html")
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp["Content-Type"].startswith("text/html"))
+        self.assertEqual(
+            resp.content.decode("utf-8"),
+            "google-site-verification: google86d4628478adf123.html",
+        )
+
     def test_robots_txt_endpoint(self):
         resp = self.client.get("/robots.txt")
         self.assertEqual(resp.status_code, 200)
