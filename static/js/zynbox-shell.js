@@ -107,13 +107,147 @@ window.ZynAPI = {
         }
         return data;
     },
-    injectAdScript(containerEl, scriptHtml) {
-        if (!containerEl || !scriptHtml) return;
-        containerEl.innerHTML = '';
+    _injectedOverlayScripts: new Set(),
+
+    _getDefaultAdSize(slotKey) {
+        const key = String(slotKey || '').toLowerCase();
+        if (key.includes('mid') || key.includes('interstitial') || key.includes('gate')) {
+            return { width: 300, height: 250 };
+        }
+        return { width: 728, height: 90 };
+    },
+
+    _parseAdDimensions(scriptHtml, slotKey) {
+        const defaults = this._getDefaultAdSize(slotKey);
+        const widthMatch = scriptHtml.match(/['"]?width['"]?\s*:\s*(\d+)/i);
+        const heightMatch = scriptHtml.match(/['"]?height['"]?\s*:\s*(\d+)/i);
+        const width = widthMatch ? parseInt(widthMatch[1], 10) : defaults.width;
+        const height = heightMatch ? parseInt(heightMatch[1], 10) : defaults.height;
+        return {
+            width: Number.isFinite(width) && width > 0 ? width : defaults.width,
+            height: Number.isFinite(height) && height > 0 ? height : defaults.height,
+        };
+    },
+
+    _splitAdScriptParts(scriptHtml) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(scriptHtml, 'text/html');
+        const nodes = [
+            ...Array.from(doc.head ? doc.head.childNodes : []),
+            ...Array.from(doc.body ? doc.body.childNodes : []),
+        ];
+
+        const bannerParts = [];
+        const overlayScripts = [];
+
+        for (let i = 0; i < nodes.length; i += 1) {
+            const node = nodes[i];
+            if (node.nodeType === Node.TEXT_NODE) {
+                if (node.textContent && node.textContent.trim()) {
+                    bannerParts.push(node.textContent);
+                }
+                continue;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) continue;
+
+            const tag = node.tagName.toUpperCase();
+            if (tag === 'SCRIPT') {
+                const text = node.textContent || '';
+                const hasAtOptions = /\batOptions\b/.test(text);
+                if (hasAtOptions) {
+                    bannerParts.push(node.outerHTML);
+                    // Pair with the immediately following companion external invoke <script>
+                    let j = i + 1;
+                    while (j < nodes.length && nodes[j].nodeType === Node.TEXT_NODE && !nodes[j].textContent.trim()) {
+                        j += 1;
+                    }
+                    if (
+                        j < nodes.length &&
+                        nodes[j].nodeType === Node.ELEMENT_NODE &&
+                        nodes[j].tagName.toUpperCase() === 'SCRIPT' &&
+                        nodes[j].getAttribute('src')
+                    ) {
+                        bannerParts.push(nodes[j].outerHTML);
+                        i = j;
+                    }
+                } else {
+                    // Floating / overlay script (e.g., Adsterra Social Bar) without atOptions
+                    overlayScripts.push(node.outerHTML);
+                }
+            } else {
+                bannerParts.push(node.outerHTML);
+            }
+        }
+
+        return {
+            bannerHtml: bannerParts.join('\n').trim(),
+            overlayScripts,
+        };
+    },
+
+    injectOverlayScriptOnce(scriptHtml) {
+        if (!scriptHtml || !document.body) return;
+        const key = scriptHtml.trim();
+        if (!key || this._injectedOverlayScripts.has(key)) return;
+        this._injectedOverlayScripts.add(key);
+
         const range = document.createRange();
-        range.selectNode(containerEl);
-        const fragment = range.createContextualFragment(scriptHtml);
-        containerEl.appendChild(fragment);
+        range.selectNode(document.body);
+        const fragment = range.createContextualFragment(key);
+        document.body.appendChild(fragment);
+    },
+
+    injectAdScript(containerEl, scriptHtml, slotKey = '') {
+        if (!scriptHtml) return;
+        const { bannerHtml, overlayScripts } = this._splitAdScriptParts(scriptHtml);
+
+        // 1. Floating / overlay scripts (e.g., Adsterra Social Bar) execute once directly in document.body
+        for (const overlayScript of overlayScripts) {
+            this.injectOverlayScriptOnce(overlayScript);
+        }
+
+        if (!containerEl) return;
+
+        // 2. Banner / Interstitial atOptions & HTML slots execute inside isolated, transparent srcdoc iframes
+        if (!bannerHtml) {
+            containerEl.innerHTML = '';
+            delete containerEl.dataset.zynAdSig;
+            return;
+        }
+
+        const sig = `${slotKey}::${bannerHtml}`;
+        if (containerEl.dataset.zynAdSig === sig && containerEl.querySelector('iframe')) {
+            return;
+        }
+
+        const { width, height } = this._parseAdDimensions(bannerHtml, slotKey);
+        const srcdoc =
+            '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+            '<style>html,body{margin:0;padding:0;background:transparent;display:flex;justify-content:center;align-items:center;overflow:hidden;width:100%;height:100%;}</style>' +
+            '</head><body>' +
+            bannerHtml +
+            '</body></html>';
+
+        const iframe = document.createElement('iframe');
+        iframe.title = 'Sponsored Advertisement';
+        iframe.width = String(width);
+        iframe.height = String(height);
+        iframe.frameBorder = '0';
+        iframe.scrolling = 'no';
+        iframe.setAttribute('allowtransparency', 'true');
+        iframe.style.border = '0';
+        iframe.style.background = 'transparent';
+        iframe.style.width = `${width}px`;
+        iframe.style.height = `${height}px`;
+        iframe.style.maxWidth = '100%';
+        iframe.style.display = 'block';
+        iframe.style.margin = '0 auto';
+        iframe.style.overflow = 'hidden';
+        iframe.srcdoc = srcdoc;
+
+        containerEl.innerHTML = '';
+        containerEl.appendChild(iframe);
+        containerEl.dataset.zynAdSig = sig;
     },
 };
 
@@ -245,14 +379,22 @@ function zynShell() {
 
                 this.$nextTick(() => {
                     if (this.topBanner) {
-                        if (this.topBanner.script_code) {
-                            window.ZynAPI.injectAdScript(this.$refs.topBannerScript, this.topBanner.script_code);
+                        if (this.topBanner.script_code && this.$refs.topBannerScript) {
+                            window.ZynAPI.injectAdScript(
+                                this.$refs.topBannerScript,
+                                this.topBanner.script_code,
+                                this.topBanner.slot_key || 'web_top_banner'
+                            );
                         }
                         this.trackAdEvent(this.topBanner.id, 'impression');
                     }
                     if (this.bottomBanner) {
-                        if (this.bottomBanner.script_code) {
-                            window.ZynAPI.injectAdScript(this.$refs.bottomBannerScript, this.bottomBanner.script_code);
+                        if (this.bottomBanner.script_code && this.$refs.bottomBannerScript) {
+                            window.ZynAPI.injectAdScript(
+                                this.$refs.bottomBannerScript,
+                                this.bottomBanner.script_code,
+                                this.bottomBanner.slot_key || 'web_bottom_banner'
+                            );
                         }
                         this.trackAdEvent(this.bottomBanner.id, 'impression');
                     }

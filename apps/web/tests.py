@@ -276,4 +276,22 @@ class TechnicalSEOTests(TestCase):
         self.assertIn(".glass-card", css_body)
         self.assertIn(".max-w-6xl", css_body)
 
+        js_resp = self.client.get("/static/js/zynbox-shell.js")
+        self.assertEqual(js_resp.status_code, 200)
+        js_body = (b"".join(js_resp.streaming_content) if js_resp.streaming else js_resp.content).decode("utf-8")
+        self.assertIn("iframe.srcdoc = srcdoc;", js_body)
+        self.assertIn("injectOverlayScriptOnce", js_body)
+        self.assertIn("createContextualFragment", js_body)
+        self.assertIn("width: 728, height: 90", js_body)
+        self.assertIn("width: 300, height: 250", js_body)
+
+    def test_ad_slot_script_containers_use_x_show_refs(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        self.assertIn('x-show="topBanner && topBanner.script_code" x-ref="topBannerScript"', html)
+        self.assertIn('x-show="bottomBanner && bottomBanner.script_code" x-ref="bottomBannerScript"', html)
+        self.assertIn('x-show="midBanner && midBanner.script_code" x-ref="midBannerScript"', html)
+        self.assertIn('x-show="gateAd && gateAd.script_code" x-ref="downloadGateScript"', html)
+
 

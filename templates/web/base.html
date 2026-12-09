@@ -213,9 +213,7 @@
         <div class="max-w-5xl mx-auto">
             <div class="relative rounded-2xl overflow-hidden glass-card p-2.5 text-center">
                 <span class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
-                <template x-if="topBanner && topBanner.script_code">
-                    <div x-ref="topBannerScript" class="flex justify-center"></div>
-                </template>
+                <div x-show="topBanner && topBanner.script_code" x-ref="topBannerScript" class="w-full flex justify-center overflow-hidden"></div>
                 <template x-if="topBanner && !topBanner.script_code && topBanner.ad_url">
                     <a :href="topBanner.click_url || '#'"
                        target="_blank"
@@ -239,9 +237,7 @@
         <div class="max-w-5xl mx-auto">
             <div class="relative rounded-2xl overflow-hidden glass-card p-2.5 text-center">
                 <span class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
-                <template x-if="bottomBanner && bottomBanner.script_code">
-                    <div x-ref="bottomBannerScript" class="flex justify-center"></div>
-                </template>
+                <div x-show="bottomBanner && bottomBanner.script_code" x-ref="bottomBannerScript" class="w-full flex justify-center overflow-hidden"></div>
                 <template x-if="bottomBanner && !bottomBanner.script_code && bottomBanner.ad_url">
                     <a :href="bottomBanner.click_url || '#'"
                        target="_blank"

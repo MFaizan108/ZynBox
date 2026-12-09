@@ -287,9 +287,7 @@
     <section x-cloak x-show="midBanner" class="max-w-5xl mx-auto">
         <div class="relative rounded-2xl overflow-hidden glass-card p-3 text-center">
             <span class="absolute top-1.5 right-2.5 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Sponsored</span>
-            <template x-if="midBanner && midBanner.script_code">
-                <div x-ref="midBannerScript" class="flex justify-center"></div>
-            </template>
+            <div x-show="midBanner && midBanner.script_code" x-ref="midBannerScript" class="w-full flex justify-center overflow-hidden"></div>
             <template x-if="midBanner && !midBanner.script_code && midBanner.ad_url">
                 <a :href="midBanner.click_url || '#'" target="_blank" rel="noopener noreferrer"
                    @click="trackAd(midBanner.id, 'click')"
@@ -624,7 +622,11 @@
                     this.$nextTick(() => {
                         if (this.midBanner) {
                             if (this.midBanner.script_code && this.$refs.midBannerScript) {
-                                window.ZynAPI.injectAdScript(this.$refs.midBannerScript, this.midBanner.script_code);
+                                window.ZynAPI.injectAdScript(
+                                    this.$refs.midBannerScript,
+                                    this.midBanner.script_code,
+                                    this.midBanner.slot_key || 'downloader_mid_banner'
+                                );
                             }
                             this.trackAd(this.midBanner.id, 'impression');
                         }
@@ -817,7 +819,11 @@
                     this.trackAd(this.gateAd.id, 'impression');
                     this.$nextTick(() => {
                         if (this.gateAd.script_code && this.$refs.downloadGateScript) {
-                            window.ZynAPI.injectAdScript(this.$refs.downloadGateScript, this.gateAd.script_code);
+                            window.ZynAPI.injectAdScript(
+                                this.$refs.downloadGateScript,
+                                this.gateAd.script_code,
+                                this.gateAd.slot_key || 'downloader_interstitial_gate'
+                            );
                         }
                     });
                 }
@@ -844,6 +850,10 @@
                 this.adGate.sessionId += 1;
                 this.adGate.open = false;
                 this.adGate.merging = false;
+                if (this.$refs.downloadGateScript) {
+                    this.$refs.downloadGateScript.innerHTML = '';
+                    delete this.$refs.downloadGateScript.dataset.zynAdSig;
+                }
             },
 
             triggerFileDownload(url) {
