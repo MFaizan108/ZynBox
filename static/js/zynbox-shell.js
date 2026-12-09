@@ -245,38 +245,8 @@ window.ZynAPI = {
         };
     },
 
-    injectOverlayScriptOnce(scriptHtml) {
-        if (!scriptHtml || !document.body) return;
-        const key = scriptHtml.trim();
-        if (!key || this._injectedOverlayScripts.has(key)) return;
-        this._injectedOverlayScripts.add(key);
-
-        const parser = new DOMParser();
-        const parsed = parser.parseFromString(key, 'text/html');
-        const nodes = [
-            ...Array.from(parsed.head ? parsed.head.childNodes : []),
-            ...Array.from(parsed.body ? parsed.body.childNodes : []),
-        ];
-
-        for (const node of nodes) {
-            if (node.nodeType === Node.ELEMENT_NODE && node.tagName.toUpperCase() === 'SCRIPT') {
-                const s = document.createElement('script');
-                s.type = node.getAttribute('type') || 'text/javascript';
-                for (const attr of Array.from(node.attributes)) {
-                    if (attr.name !== 'type' && attr.name !== 'src') {
-                        s.setAttribute(attr.name, attr.value);
-                    }
-                }
-                const src = node.getAttribute('src');
-                if (src) {
-                    s.async = true;
-                    s.src = src;
-                } else {
-                    s.text = node.textContent || '';
-                }
-                document.body.appendChild(s);
-            }
-        }
+    injectOverlayScriptOnce() {
+        // Disabled: never inject aggressive full-screen overlay / Social Bar / redirect scripts
     },
 
     _enqueueAdSlot(taskFn) {
@@ -307,17 +277,11 @@ window.ZynAPI = {
     },
 
     injectAdScript(containerEl, scriptHtml, slotKey = '') {
-        if (!scriptHtml) return;
-        const { bannerHtml: rawBannerHtml, overlayScripts } = this._splitAdScriptParts(scriptHtml);
+        if (!scriptHtml || !containerEl) return;
+        // Strip out any non-atOptions overlay / Social Bar scripts; render only clean inline banner ads
+        const { bannerHtml: rawBannerHtml } = this._splitAdScriptParts(scriptHtml);
 
-        // 1. Floating / overlay scripts (e.g., Adsterra Social Bar) execute once directly in document.body on mobile & desktop
-        for (const overlayScript of overlayScripts) {
-            this.injectOverlayScriptOnce(overlayScript);
-        }
-
-        if (!containerEl) return;
-
-        // 2. Banner / Interstitial atOptions & HTML slots execute directly in page DOM (real origin & referrer)
+        // Banner / Interstitial atOptions & HTML slots execute directly in page DOM (real origin & referrer)
         if (!rawBannerHtml) {
             containerEl.innerHTML = '';
             delete containerEl.dataset.zynAdSig;
