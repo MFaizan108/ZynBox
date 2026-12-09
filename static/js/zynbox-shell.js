@@ -221,7 +221,7 @@ window.ZynAPI = {
         }
 
         const { width, height } = this._parseAdDimensions(bannerHtml, slotKey);
-        const srcdoc =
+        const html =
             '<!DOCTYPE html><html><head><meta charset="utf-8">' +
             '<style>html,body{margin:0;padding:0;background:transparent;display:flex;justify-content:center;align-items:center;overflow:hidden;width:100%;height:100%;}</style>' +
             '</head><body>' +
@@ -243,10 +243,13 @@ window.ZynAPI = {
         iframe.style.display = 'block';
         iframe.style.margin = '0 auto';
         iframe.style.overflow = 'hidden';
-        iframe.srcdoc = srcdoc;
 
         containerEl.innerHTML = '';
         containerEl.appendChild(iframe);
+        const doc = iframe.contentWindow.document;
+        doc.open();
+        doc.write(html);
+        doc.close();
         containerEl.dataset.zynAdSig = sig;
     },
 };
