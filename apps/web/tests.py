@@ -5,6 +5,7 @@ import re
 import tempfile
 import xml.etree.ElementTree as ET
 
+from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -463,5 +464,27 @@ class TechnicalSEOTests(TestCase):
 
                 release.refresh_from_db()
                 self.assertEqual(release.downloads_count, 1)
+
+    def test_standard_http_security_headers_enforced_on_web_and_api_routes(self):
+        self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
+        self.assertTrue(settings.SECURE_CONTENT_TYPE_NOSNIFF)
+        self.assertEqual(settings.SECURE_REFERRER_POLICY, "strict-origin-when-cross-origin")
+        self.assertIn("django.middleware.security.SecurityMiddleware", settings.MIDDLEWARE)
+        self.assertIn("django.middleware.clickjacking.XFrameOptionsMiddleware", settings.MIDDLEWARE)
+
+        for path in (
+            "/",
+            "/speed-test/",
+            "/whatsapp-status-saver/",
+            "/download-app/",
+            "/api/health/",
+            "/api/ads/config/",
+        ):
+            with self.subTest(path=path):
+                resp = self.client.get(path)
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(resp.get("X-Frame-Options"), "DENY")
+                self.assertEqual(resp.get("X-Content-Type-Options"), "nosniff")
+                self.assertEqual(resp.get("Referrer-Policy"), "strict-origin-when-cross-origin")
 
 
