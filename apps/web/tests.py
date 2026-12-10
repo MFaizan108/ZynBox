@@ -479,6 +479,7 @@ class TechnicalSEOTests(TestCase):
             "/download-app/",
             "/api/health/",
             "/api/ads/config/",
+            "/api/app-version/",
         ):
             with self.subTest(path=path):
                 resp = self.client.get(path)
@@ -486,5 +487,63 @@ class TechnicalSEOTests(TestCase):
                 self.assertEqual(resp.get("X-Frame-Options"), "DENY")
                 self.assertEqual(resp.get("X-Content-Type-Options"), "nosniff")
                 self.assertEqual(resp.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+
+    def test_api_app_version_returns_active_release_metadata_json(self):
+        # Empty state returns valid 200 JSON with safe defaults
+        empty_resp = self.client.get(reverse("api_app_version"))
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertEqual(empty_resp.get("Cache-Control"), "no-store")
+        self.assertIn("application/json", empty_resp["Content-Type"])
+        empty_data = empty_resp.json()
+        self.assertEqual(empty_data["latest_version"], "")
+        self.assertEqual(empty_data["version_code"], 0)
+        self.assertEqual(empty_data["download_url"], "https://zynbox.duckdns.org/download-app/")
+        self.assertIs(empty_data["force_update"], False)
+
+        # Active AppRelease metadata returns parsed version_code and formatted file_size_mb
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                apk_bytes = b"PK\x03\x04" + (b"0" * 2048)
+                AppRelease.objects.create(
+                    version="1.0.3",
+                    apk_file=SimpleUploadedFile(
+                        "ZynBox-v1.0.3.apk",
+                        apk_bytes,
+                        content_type="application/vnd.android.package-archive",
+                    ),
+                    release_notes="In-app update check & performance improvements.",
+                    is_active=True,
+                )
+                resp = self.client.get("/api/app-version/")
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(resp.get("Cache-Control"), "no-store")
+                data = resp.json()
+                self.assertEqual(data["latest_version"], "1.0.3")
+                self.assertEqual(data["version_code"], 4)
+                self.assertEqual(data["file_size_mb"], "2 KB")
+                self.assertEqual(
+                    data["release_notes"],
+                    "In-app update check & performance improvements.",
+                )
+                self.assertEqual(data["download_url"], "https://zynbox.duckdns.org/download-app/")
+                self.assertIs(data["force_update"], False)
+
+                # Newer 1.0.4 release increments version_code to 5
+                AppRelease.objects.create(
+                    version="1.0.4",
+                    apk_file=SimpleUploadedFile(
+                        "ZynBox-v1.0.4.apk",
+                        apk_bytes,
+                        content_type="application/vnd.android.package-archive",
+                    ),
+                    release_notes="Bug fixes.",
+                    is_active=True,
+                )
+                resp_v4 = self.client.get("/api/app-version/")
+                self.assertEqual(resp_v4.status_code, 200)
+                data_v4 = resp_v4.json()
+                self.assertEqual(data_v4["latest_version"], "1.0.4")
+                self.assertEqual(data_v4["version_code"], 5)
+
 
 

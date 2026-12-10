@@ -1,10 +1,41 @@
 """Views for ZynBox Download History, App Download, WhatsApp Status Funnel, SEO Guides, and Legal pages."""
+import re
+
 from django.db.models import F
-from django.http import FileResponse
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_http_methods
 
 from apps.downloader.seo import HOME_SEO, PLATFORM_SEO_PAGES, build_jsonld_schema
 from .models import AppRelease
+
+PUBLIC_APK_DOWNLOAD_URL = "https://zynbox.duckdns.org/download-app/"
+
+
+def _parse_version_code(version: str) -> int:
+    """Derive an integer Android versionCode from a semantic version string.
+
+    Supports explicit '+<build>' suffixes (e.g. '1.0.3+4' -> 4) and maps
+    semantic versions monotonically ('1.0.0' -> 1, '1.0.3' -> 4, '1.0.4' -> 5).
+    """
+    raw = (version or "").strip().lstrip("vV")
+    if not raw:
+        return 0
+    if "+" in raw:
+        version_part, build_part = raw.split("+", 1)
+        digits = "".join(ch for ch in build_part if ch.isdigit())
+        if digits:
+            return int(digits)
+        raw = version_part
+    parts = [int(p) for p in re.findall(r"\d+", raw)[:3]]
+    if not parts:
+        return 0
+    major = parts[0]
+    minor = parts[1] if len(parts) > 1 else 0
+    patch = parts[2] if len(parts) > 2 else 0
+    if major >= 1:
+        return (major - 1) * 10000 + minor * 100 + patch + 1
+    return max(1, minor * 100 + patch + 1)
 
 
 def _get_active_app_release():
@@ -18,6 +49,39 @@ def _get_active_app_release():
     except Exception:
         return None
     return None
+
+
+@require_http_methods(["GET", "HEAD"])
+def app_version_view(request):
+    """Lightweight public JSON endpoint (/api/app-version/) for Android in-app update checks."""
+    release = _get_active_app_release()
+    if release is None:
+        release = AppRelease.objects.filter(is_active=True).order_by("-created_at", "-id").first()
+
+    if release is not None:
+        raw_version = (release.version or "").strip()
+        latest_version = raw_version.lstrip("vV").split("+", 1)[0].strip()
+        payload = {
+            "latest_version": latest_version,
+            "version_code": _parse_version_code(raw_version),
+            "file_size_mb": release.file_size_label,
+            "release_notes": release.release_notes or "",
+            "download_url": PUBLIC_APK_DOWNLOAD_URL,
+            "force_update": False,
+        }
+    else:
+        payload = {
+            "latest_version": "",
+            "version_code": 0,
+            "file_size_mb": "",
+            "release_notes": "",
+            "download_url": PUBLIC_APK_DOWNLOAD_URL,
+            "force_update": False,
+        }
+
+    response = JsonResponse(payload, status=200)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 def download_app_view(request):

@@ -2,6 +2,7 @@
 from django.urls import path
 
 from .views import (
+    app_version_view,
     dmca_view,
     download_app_view,
     history_view,
@@ -14,6 +15,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path("api/app-version/", app_version_view, name="api_app_version"),
     path("download-app/", download_app_view, name="download_app"),
     path("whatsapp-status-saver/", whatsapp_status_saver_view, name="whatsapp_status_saver"),
     path("speed-test/", speed_test_view, name="speed_test"),
