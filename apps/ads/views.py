@@ -38,7 +38,7 @@ class ActiveAdsListView(APIView):
             qs = qs.filter(slot_key=slot_key)
 
         serializer = AdSlotPublicSerializer(qs, many=True)
-        return Response(
+        response = Response(
             {
                 "platform": platform or "all",
                 "ads_enabled": len(serializer.data) > 0,
@@ -46,6 +46,9 @@ class ActiveAdsListView(APIView):
                 "ads": serializer.data,
             }
         )
+        response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response["Pragma"] = "no-cache"
+        return response
 
 
 class AdConfigView(APIView):
@@ -73,7 +76,7 @@ class AdConfigView(APIView):
             grouped.setdefault(ad["ad_type"], []).append(ad)
             slots_by_key[ad["slot_key"]] = ad
 
-        return Response(
+        response = Response(
             {
                 "platform": platform or "all",
                 "is_premium_user": is_premium,
@@ -82,6 +85,9 @@ class AdConfigView(APIView):
                 "by_slot_key": slots_by_key,
             }
         )
+        response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response["Pragma"] = "no-cache"
+        return response
 
 
 class AdTrackEventView(APIView):

@@ -545,5 +545,42 @@ class TechnicalSEOTests(TestCase):
                 self.assertEqual(data_v4["latest_version"], "1.0.4")
                 self.assertEqual(data_v4["version_code"], 5)
 
+    def test_sitemap_xml_is_indexable_without_noindex_and_robots_txt_allows_crawl(self):
+        sitemap_resp = self.client.get("/sitemap.xml")
+        self.assertEqual(sitemap_resp.status_code, 200)
+        self.assertEqual(sitemap_resp["Content-Type"], "application/xml; charset=utf-8")
+        robots_tag = sitemap_resp.get("X-Robots-Tag", "")
+        self.assertEqual(robots_tag, "all")
+        self.assertNotIn("noindex", robots_tag.lower())
+
+        root = ET.fromstring(sitemap_resp.content)
+        ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = [node.findtext("sm:loc", default="", namespaces=ns) for node in root.findall("sm:url", ns)]
+        self.assertGreaterEqual(len(locs), 15)
+        self.assertIn("http://testserver/", locs)
+
+        robots_resp = self.client.get("/robots.txt")
+        self.assertEqual(robots_resp.status_code, 200)
+        self.assertNotIn("noindex", (robots_resp.get("X-Robots-Tag") or "").lower())
+        self.assertIn("Allow: /", robots_resp.content.decode("utf-8"))
+        self.assertIn("Sitemap: http://testserver/sitemap.xml", robots_resp.content.decode("utf-8"))
+
+    def test_html_pages_and_ads_api_prevent_stale_browser_caching(self):
+        expected_cc = "no-cache, no-store, must-revalidate"
+        for path in (
+            "/",
+            "/speed-test/",
+            "/whatsapp-status-saver/",
+            "/download-app/",
+            "/api/ads/?platform=web",
+            "/api/ads/config/",
+        ):
+            with self.subTest(path=path):
+                resp = self.client.get(path)
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(resp.get("Cache-Control"), expected_cc)
+                self.assertEqual(resp.get("Pragma"), "no-cache")
+
+
 
 

@@ -104,10 +104,14 @@ def download_app_view(request):
         except Exception:
             pass
         response["X-Content-Type-Options"] = "nosniff"
-        response["Cache-Control"] = "no-store"
+        response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response["Pragma"] = "no-cache"
         return response
 
-    return whatsapp_status_saver_view(request, apk_pending=True)
+    response = whatsapp_status_saver_view(request, apk_pending=True)
+    response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response["Pragma"] = "no-cache"
+    return response
 
 
 def whatsapp_status_saver_view(request, apk_pending: bool = False):

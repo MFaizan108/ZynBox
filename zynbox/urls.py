@@ -57,6 +57,17 @@ sitemaps = {
 }
 
 
+def sitemap_xml_view(request):
+    """Serve XML Sitemap with explicit UTF-8 XML Content-Type and X-Robots-Tag: all (zero noindex)."""
+    response = sitemap(request, sitemaps=sitemaps)
+    if hasattr(response, "render"):
+        response.render()
+    response["Content-Type"] = "application/xml; charset=utf-8"
+    response["X-Robots-Tag"] = "all"
+    response["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response
+
+
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health_check(request):
@@ -86,7 +97,7 @@ urlpatterns = [
         name="google-site-verification",
     ),
     path("robots.txt", robots_txt_view, name="robots-txt"),
-    path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="django.contrib.sitemaps.views.sitemap"),
+    path("sitemap.xml", sitemap_xml_view, name="django.contrib.sitemaps.views.sitemap"),
     # Health check
     path("api/health/", health_check, name="health-check"),
     # OpenAPI / Swagger docs
